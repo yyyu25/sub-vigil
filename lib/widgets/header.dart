@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 
 class Header extends StatelessWidget {
-  const Header({super.key});
+  final String title;
+  final String subtitle;
+  final bool isPro;
+
+  const Header({
+    super.key,
+    this.title = 'Home',
+    this.subtitle = 'Your subscriptions, at a glance.',
+    this.isPro = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +42,9 @@ class Header extends StatelessWidget {
                   color: const Color(0xFFEAF1FF),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
-                  'FREE',
-                  style: TextStyle(
+                child: Text(
+                  isPro ? 'PRO' : 'FREE',
+                  style: const TextStyle(
                     color: Color(0xFF2857D9),
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -45,17 +54,17 @@ class Header extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Home',
-            style: TextStyle(
+          Text(
+            title,
+            style: const TextStyle(
               color: Color(0xFF142644),
               fontSize: 28,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const Text(
-            'Your subscriptions, at a glance.',
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+          Text(
+            subtitle,
+            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
           ),
         ],
       ),

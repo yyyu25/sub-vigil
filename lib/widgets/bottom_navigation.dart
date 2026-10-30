@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 
 class BottomNavigation extends StatelessWidget {
   final int selectedIndex;
+  final ValueChanged<int>? onDestinationSelected;
 
-  const BottomNavigation({super.key, required this.selectedIndex});
+  const BottomNavigation({
+    super.key,
+    required this.selectedIndex,
+    this.onDestinationSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,9 +29,7 @@ class BottomNavigation extends StatelessWidget {
 
           return Expanded(
             child: InkWell(
-              onTap: () {
-                // TODO: NAVIGATION - Implement using GoRouter.
-              },
+              onTap: () => onDestinationSelected?.call(index),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
