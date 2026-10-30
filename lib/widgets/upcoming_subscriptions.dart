@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/widgets/upcoming_subscription_item.dart';
 
 class UpcomingSubscriptions extends StatelessWidget {
@@ -25,9 +26,7 @@ class UpcomingSubscriptions extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: () {
-                // TODO: NAVIGATION - Open SubscriptionsPage.
-              },
+              onPressed: () => context.goNamed('subscriptions'),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

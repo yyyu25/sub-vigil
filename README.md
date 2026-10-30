@@ -1,16 +1,21 @@
-# sub_vigil
+# SubVigil
 
-A new Flutter project.
+Subscription manager built with Flutter.
 
-## Getting Started
+```sh
+flutter pub get
+flutter run
+```
 
-This project is a starting point for a Flutter application.
+Home and Add Item share a fixed header, ad banner and bottom navigation.
+The four routes are `/home`, `/subscriptions`, `/add-item` and `/settings`.
+Subscriptions and Settings currently have placeholders.
 
-A few resources to get you started if this is your first Flutter project:
+Add Item supports form validation, category/date pickers, billing cycles,
+trial details, reminder selection and a confirmation sheet. `onSaved` returns a
+`SubscriptionDraft` for later state/storage integration.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Voice entry is a clearly labeled UI preview with an editable example; it does
+not record audio. Database storage and notification scheduling are not connected.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Android build: JDK 17 or 21; checked with Flutter 3.47.5 and JDK 21.
