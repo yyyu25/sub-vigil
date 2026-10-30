@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/pages/add_item_page.dart';
 import 'package:sub_vigil/pages/home_page.dart';
+import 'package:sub_vigil/pages/settings_page.dart';
 import 'package:sub_vigil/widgets/app_scaffold.dart';
 
 class AppRoutes {
@@ -12,7 +14,7 @@ class AppRoutes {
   static const destinations = [home, subscriptions, addItem, settings];
 }
 
-GoRouter createAppRouter() => GoRouter(
+GoRouter createAppRouter({required AppSettings settings}) => GoRouter(
   initialLocation: AppRoutes.home,
   routes: [
     GoRoute(path: '/', redirect: (_, _) => AppRoutes.home),
@@ -34,12 +36,17 @@ GoRouter createAppRouter() => GoRouter(
           ),
           _ => ('Home', 'Your subscriptions, at a glance.'),
         };
-        return AppScaffold(
-          title: title,
-          subtitle: subtitle,
-          selectedIndex: index < 0 ? 0 : index,
-          onDestinationSelected: (i) => context.go(AppRoutes.destinations[i]),
+        return ListenableBuilder(
+          listenable: settings,
           child: child,
+          builder: (context, child) => AppScaffold(
+            title: title,
+            subtitle: subtitle,
+            selectedIndex: index < 0 ? 0 : index,
+            onDestinationSelected: (i) => context.go(AppRoutes.destinations[i]),
+            isPro: settings.isProPreview,
+            child: child!,
+          ),
         );
       },
       routes: [
@@ -51,9 +58,18 @@ GoRouter createAppRouter() => GoRouter(
         GoRoute(
           path: AppRoutes.addItem,
           name: 'addItem',
-          pageBuilder: (_, _) => const NoTransitionPage(child: AddItemPage()),
+          pageBuilder: (_, _) => NoTransitionPage(
+            child: ListenableBuilder(
+              listenable: settings,
+              builder: (_, _) => AddItemPage(
+                initialReminderDays: settings.reminderDays,
+                voiceInputEnabled: settings.voiceInputEnabled,
+                notificationsEnabled: settings.notificationsEnabled,
+              ),
+            ),
+          ),
         ),
-        // Replace only these builders when the remaining pages are ready.
+        // The teammate's Subscriptions page will replace this placeholder.
         GoRoute(
           path: AppRoutes.subscriptions,
           name: 'subscriptions',
@@ -64,9 +80,8 @@ GoRouter createAppRouter() => GoRouter(
         GoRoute(
           path: AppRoutes.settings,
           name: 'settings',
-          pageBuilder: (_, _) => const NoTransitionPage(
-            child: _PagePlaceholder(message: 'Settings page coming next.'),
-          ),
+          pageBuilder: (_, _) =>
+              NoTransitionPage(child: SettingsPage(settings: settings)),
         ),
       ],
     ),

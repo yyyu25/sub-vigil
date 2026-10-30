@@ -5,7 +5,16 @@ import 'package:sub_vigil/widgets/voice_input_sheet.dart';
 
 class AddItemPage extends StatefulWidget {
   final ValueChanged<SubscriptionDraft>? onSaved;
-  const AddItemPage({super.key, this.onSaved});
+  final int initialReminderDays;
+  final bool voiceInputEnabled;
+  final bool notificationsEnabled;
+  const AddItemPage({
+    super.key,
+    this.onSaved,
+    this.initialReminderDays = 3,
+    this.voiceInputEnabled = true,
+    this.notificationsEnabled = true,
+  });
   @override
   State<AddItemPage> createState() => _AddItemPageState();
 }
@@ -20,7 +29,13 @@ class _AddItemPageState extends State<AddItemPage> {
   BillingCycle _cycle = BillingCycle.monthly;
   DateTime _nextPayment = DateUtils.dateOnly(DateTime.now());
   bool _hasTrial = false;
-  int _reminderDays = 3;
+  late int _reminderDays;
+
+  @override
+  void initState() {
+    super.initState();
+    _reminderDays = widget.initialReminderDays;
+  }
 
   @override
   void dispose() {
@@ -50,6 +65,7 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _voiceInput() async {
+    if (!widget.voiceInputEnabled) return;
     final name = await _sheet<String>(const VoiceInputSheet());
     if (!mounted || name == null) return;
     if (name.isEmpty) {
@@ -197,7 +213,9 @@ class _AddItemPageState extends State<AddItemPage> {
             ),
           ),
           Text(
-            'Reminder: ${draft.reminderDays} ${draft.reminderDays == 1 ? 'day' : 'days'} before ${_hasTrial ? 'the trial ends' : 'the next payment'}.',
+            widget.notificationsEnabled
+                ? 'Reminder: ${draft.reminderDays} ${draft.reminderDays == 1 ? 'day' : 'days'} before ${_hasTrial ? 'the trial ends' : 'the next payment'}.'
+                : 'Reminders are off in Settings.',
           ),
           const Text(
             'UI preview: database storage and notification scheduling come next.',
@@ -244,7 +262,9 @@ class _AddItemPageState extends State<AddItemPage> {
                           hint: 'e.g. Amazon Fresh',
                           suffix: IconButton(
                             tooltip: 'Voice input',
-                            onPressed: _voiceInput,
+                            onPressed: widget.voiceInputEnabled
+                                ? _voiceInput
+                                : null,
                             icon: const Icon(
                               Icons.mic,
                               color: formInk,
@@ -257,9 +277,11 @@ class _AddItemPageState extends State<AddItemPage> {
                             : null,
                       ),
                     ),
-                    const Text(
-                      'Tap the microphone to say the service name.',
-                      style: TextStyle(fontSize: 12, color: formMuted),
+                    Text(
+                      widget.voiceInputEnabled
+                          ? 'Tap the microphone to say the service name.'
+                          : 'Voice input is off in Settings. You can still type.',
+                      style: const TextStyle(fontSize: 12, color: formMuted),
                     ),
                     FieldLabel(
                       'Category',
