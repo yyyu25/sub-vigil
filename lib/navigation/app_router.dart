@@ -4,6 +4,7 @@ import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/pages/add_item_page.dart';
 import 'package:sub_vigil/pages/home_page.dart';
 import 'package:sub_vigil/pages/settings_page.dart';
+import 'package:sub_vigil/pages/subscriptions_page.dart';
 import 'package:sub_vigil/widgets/app_scaffold.dart';
 
 class AppRoutes {
@@ -73,9 +74,8 @@ GoRouter createAppRouter({required AppSettings settings}) => GoRouter(
         GoRoute(
           path: AppRoutes.subscriptions,
           name: 'subscriptions',
-          pageBuilder: (_, _) => const NoTransitionPage(
-            child: _PagePlaceholder(message: 'Subscriptions page coming next.'),
-          ),
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: SubscriptionsPage()),
         ),
         GoRoute(
           path: AppRoutes.settings,
@@ -95,10 +95,3 @@ GoRouter createAppRouter({required AppSettings settings}) => GoRouter(
     ),
   ),
 );
-
-class _PagePlaceholder extends StatelessWidget {
-  final String message;
-  const _PagePlaceholder({required this.message});
-  @override
-  Widget build(BuildContext context) => Center(child: Text(message));
-}
