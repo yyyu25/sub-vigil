@@ -1,24 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sub_vigil/widgets/subscription_calendar.dart';
-
-// TODO: MODEL - Replace mock records with Subscription models.
-class _MockSubscription {
-  final String name;
-  final String initial;
-  final String category;
-  final String price;
-  final String billingDate;
-  final bool isUrgent;
-
-  const _MockSubscription({
-    required this.name,
-    required this.initial,
-    required this.category,
-    required this.price,
-    required this.billingDate,
-    this.isUrgent = false,
-  });
-}
+import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/navigation/app_router.dart';
+import 'package:sub_vigil/data/mock_subscriptions.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   const SubscriptionsPage({super.key});
@@ -42,47 +26,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     'Other',
   ];
 
-  static const List<_MockSubscription> _subscriptions = [
-    _MockSubscription(
-      name: 'Max (HBO)',
-      initial: 'M',
-      category: 'Entertainment',
-      price: '\$16.99',
-      billingDate: 'Oct 18 · Tomorrow',
-      isUrgent: true,
-    ),
-    _MockSubscription(
-      name: 'Netflix',
-      initial: 'N',
-      category: 'Entertainment',
-      price: '\$17.99',
-      billingDate: 'Nov 6 · In 20 days',
-    ),
-    _MockSubscription(
-      name: 'Disney+',
-      initial: 'D+',
-      category: 'Entertainment',
-      price: '\$16.99',
-      billingDate: 'Nov 6 · In 20 days',
-    ),
-    _MockSubscription(
-      name: 'Peacock',
-      initial: 'P',
-      category: 'Entertainment',
-      price: '\$6.17',
-      billingDate: 'Nov 18 · In 32 days',
-    ),
-    _MockSubscription(
-      name: 'Spotify',
-      initial: 'S',
-      category: 'Music',
-      price: '\$11.99',
-      billingDate: 'Nov 24 · In 38 days',
-    ),
-  ];
+  static final List<MockSubscription> _subscriptions = MockSubscription.items;
 
   // TODO: STATE - Replace local state with SubscriptionCubit.
-  List<_MockSubscription> get _filteredSubscriptions {
+  List<MockSubscription> get _filteredSubscriptions {
     return _subscriptions.where((subscription) {
       final matchesSearch = subscription.name.toLowerCase().contains(
         _searchQuery.toLowerCase().trim(),
@@ -232,7 +179,15 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               child: Column(
                 children: [
                   for (var i = 0; i < filtered.length; i++) ...[
-                    _SubscriptionCard(subscription: filtered[i]),
+                    InkWell(
+                      onTap: () {
+                        context.push(
+                          AppRoutes.subscriptionDetails,
+                          extra: filtered[i].toDraft(),
+                        );
+                      },
+                      child: _SubscriptionCard(subscription: filtered[i]),
+                    ),
                     if (i < filtered.length - 1)
                       const Divider(height: 1, color: Color(0xFFDDE6F4)),
                   ],
@@ -270,7 +225,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
 }
 
 class _SubscriptionCard extends StatelessWidget {
-  final _MockSubscription subscription;
+  final MockSubscription subscription;
 
   const _SubscriptionCard({required this.subscription});
   @override
