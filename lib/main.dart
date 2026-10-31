@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/navigation/app_router.dart';
 
 void main() {
@@ -14,11 +15,13 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  late final GoRouter _router = createAppRouter();
+  final AppSettings _settings = AppSettings();
+  late final GoRouter _router = createAppRouter(settings: _settings);
 
   @override
   void dispose() {
     _router.dispose();
+    _settings.dispose();
     super.dispose();
   }
 

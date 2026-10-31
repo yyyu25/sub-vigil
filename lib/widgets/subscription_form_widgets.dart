@@ -19,14 +19,23 @@ class FormSection extends StatelessWidget {
   final String? title;
   final String? icon;
   final List<Widget> children;
-  const FormSection({super.key, this.title, this.icon, required this.children});
+  final Color backgroundColor;
+  final Color borderColor;
+  const FormSection({
+    super.key,
+    this.title,
+    this.icon,
+    required this.children,
+    this.backgroundColor = Colors.white,
+    this.borderColor = formBorder,
+  });
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: formBorder),
+      color: backgroundColor,
+      border: Border.all(color: borderColor),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
