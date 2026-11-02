@@ -114,11 +114,11 @@ void main() {
     expect(saved?.billingCycle, BillingCycle.yearly);
     expect(saved?.trialEnds, isNull);
     expect(saved?.reminderDays, 3);
-    expect(find.text('Subscription added'), findsOneWidget);
+    expect(find.text('Subscription preview'), findsOneWidget);
     expect(find.textContaining('USD 14.99 / year'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('Subscription added'), findsNothing);
+    expect(find.text('Subscription preview'), findsNothing);
   });
 
   testWidgets('trial, date and reminder controls update the form', (
