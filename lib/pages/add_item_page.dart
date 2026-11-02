@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:sub_vigil/models/subscription_draft.dart';
 import 'package:sub_vigil/widgets/subscription_form_widgets.dart';
 import 'package:sub_vigil/widgets/voice_input_sheet.dart';
+import 'package:go_router/go_router.dart';
 
 class AddItemPage extends StatefulWidget {
   final ValueChanged<SubscriptionDraft>? onSaved;
   final int initialReminderDays;
   final bool voiceInputEnabled;
   final bool notificationsEnabled;
+  final SubscriptionDraft? initialDraft;
+
   const AddItemPage({
     super.key,
     this.onSaved,
     this.initialReminderDays = 3,
     this.voiceInputEnabled = true,
     this.notificationsEnabled = true,
+    this.initialDraft,
   });
   @override
   State<AddItemPage> createState() => _AddItemPageState();
@@ -30,11 +34,24 @@ class _AddItemPageState extends State<AddItemPage> {
   DateTime _nextPayment = DateUtils.dateOnly(DateTime.now());
   bool _hasTrial = false;
   late int _reminderDays;
+  bool get isEditMode => widget.initialDraft != null;
 
   @override
   void initState() {
     super.initState();
-    _reminderDays = widget.initialReminderDays;
+
+    final draft = widget.initialDraft;
+
+    _reminderDays = draft?.reminderDays ?? widget.initialReminderDays;
+
+    if (draft != null) {
+      _nameController.text = draft.serviceName;
+      _amountController.text = draft.amount.toStringAsFixed(2);
+      _category = draft.category;
+      _cycle = draft.billingCycle;
+      _nextPayment = draft.nextPayment;
+      _hasTrial = draft.trialEnds != null;
+    }
   }
 
   @override
@@ -181,10 +198,14 @@ class _AddItemPageState extends State<AddItemPage> {
       trialEnds: _hasTrial ? _nextPayment : null,
       reminderDays: _reminderDays,
     );
+    if (isEditMode) {
+      context.pop(draft);
+      return;
+    }
     widget.onSaved?.call(draft);
     await _sheet<void>(
       FormSheet(
-        title: 'Subscription added',
+        title: isEditMode ? 'Changes preview' : 'Subscription preview',
         children: [
           Container(
             padding: const EdgeInsets.all(16),
@@ -228,6 +249,30 @@ class _AddItemPageState extends State<AddItemPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmEndSubscription() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('End subscription?'),
+        content: const Text('Are you sure you want to end this subscription?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('End subscription'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    // TODO: Connect to subscription update logic.
   }
 
   @override
@@ -286,10 +331,11 @@ class _AddItemPageState extends State<AddItemPage> {
                     FieldLabel(
                       'Category',
                       child: FormField<String>(
+                        initialValue: _category,
                         validator: (value) =>
                             value == null ? 'Choose a category.' : null,
                         builder: (field) => PickerField(
-                          value: _category ?? 'Choose a category',
+                          value: field.value ?? 'Choose a category',
                           icon: 'chevron-down',
                           errorText: field.errorText,
                           onTap: () => _pickCategory(field),
@@ -482,7 +528,27 @@ class _AddItemPageState extends State<AddItemPage> {
       Container(
         color: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: FormButton('Save subscription', onPressed: _save),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FormButton(
+              isEditMode ? 'Save changes' : 'Save subscription',
+              onPressed: _save,
+            ),
+            if (isEditMode) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _confirmEndSubscription,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: const BorderSide(color: Colors.red),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: const Text('End subscription'),
+              ),
+            ],
+          ],
+        ),
       ),
     ],
   );

@@ -10,6 +10,7 @@ class AppScaffold extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final Widget child;
   final bool isPro;
+  final bool showBackButton;
 
   const AppScaffold({
     super.key,
@@ -19,6 +20,7 @@ class AppScaffold extends StatelessWidget {
     required this.onDestinationSelected,
     required this.child,
     this.isPro = false,
+    this.showBackButton = false,
   });
 
   @override
@@ -27,7 +29,12 @@ class AppScaffold extends StatelessWidget {
       bottom: false,
       child: Column(
         children: [
-          Header(title: title, subtitle: subtitle, isPro: isPro),
+          Header(
+            title: title,
+            subtitle: subtitle,
+            isPro: isPro,
+            showBackButton: showBackButton,
+          ),
           if (!isPro) const AdsBanner(),
           Expanded(child: child),
         ],

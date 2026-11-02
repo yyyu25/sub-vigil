@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/widgets/upcoming_subscription_item.dart';
+import 'package:sub_vigil/data/mock_subscriptions.dart';
+import 'package:sub_vigil/navigation/app_router.dart';
 
 class UpcomingSubscriptions extends StatelessWidget {
   const UpcomingSubscriptions({super.key});
@@ -11,6 +13,17 @@ class UpcomingSubscriptions extends StatelessWidget {
     // Subscription model data.
     // TODO: STATE - Read upcoming subscriptions
     // from SubscriptionCubit.
+    void openSubscription(String name) {
+      final subscription = MockSubscription.items.firstWhere(
+        (item) => item.name == name,
+      );
+
+      context.push(
+        AppRoutes.subscriptionDetails,
+        extra: subscription.toDraft(),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -48,7 +61,7 @@ class UpcomingSubscriptions extends StatelessWidget {
             border: Border.all(color: const Color(0xFFDDE6F4)),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Column(
+          child: Column(
             children: [
               UpcomingSubscriptionItem(
                 initial: 'M',
@@ -58,6 +71,7 @@ class UpcomingSubscriptions extends StatelessWidget {
                 billingPeriod: '/ month',
                 billingDate: 'Tomorrow · Oct 18',
                 isUrgent: true,
+                onTap: () => openSubscription('Max (HBO)'),
               ),
 
               Divider(height: 1, color: Color(0xFFDDE6F4)),
@@ -69,6 +83,7 @@ class UpcomingSubscriptions extends StatelessWidget {
                 price: '\$17.99',
                 billingPeriod: '/ month',
                 billingDate: 'Nov 6 · In 20 days',
+                onTap: () => openSubscription('Netflix'),
               ),
 
               Divider(height: 1, color: Color(0xFFDDE6F4)),
@@ -80,6 +95,7 @@ class UpcomingSubscriptions extends StatelessWidget {
                 price: '\$16.99',
                 billingPeriod: '/ month',
                 billingDate: 'Nov 6 · In 20 days',
+                onTap: () => openSubscription('Disney+'),
               ),
             ],
           ),
