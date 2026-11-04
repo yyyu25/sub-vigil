@@ -4,12 +4,15 @@ Subscription manager built with Flutter.
 
 ```sh
 flutter pub get
-flutter run
+flutter run -d <android-device-id>
 ```
 
 Home, Add Item and Settings share a fixed header, ad banner and bottom navigation.
-The four routes are `/home`, `/subscriptions`, `/add-item` and `/settings`.
-Subscriptions currently has a placeholder.
+The four main routes are `/home`, `/subscriptions`, `/add-item` and `/settings`.
+
+Email/password registration, sign-in and sign-out use Firebase Authentication.
+Signed-out users are redirected to `/login`; Settings shows the signed-in email.
+Android is configured for Firebase project `subvigil-51574`.
 
 Add Item supports form validation, category/date pickers, billing cycles,
 trial details, reminder selection and a confirmation sheet. `onSaved` returns a
@@ -20,7 +23,12 @@ not record audio. Database storage and notification scheduling are not connected
 
 Settings includes notifications, reminder timing, voice preferences, USD currency,
 language selection and an ad-free Pro preview. Preferences carry across tabs and
-apply to new Add Item forms, but reset on restart. This prototype displays English
+apply to new Add Item forms, but reset on restart or sign-out. This prototype displays English
 and USD only. Pro/restore actions do not charge or verify a store purchase.
 
 Android build: JDK 17 or 21; checked with Flutter 3.47.5 and JDK 21.
+
+For the database integration, use the authenticated UID and listen for account
+changes. See [Firebase Auth handoff](docs/firebase-auth.md).
+
+Checks: `flutter analyze` and `flutter test`.

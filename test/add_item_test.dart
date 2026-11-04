@@ -7,6 +7,7 @@ import 'package:sub_vigil/widgets/ads_banner.dart';
 import 'package:sub_vigil/widgets/app_scaffold.dart';
 import 'package:sub_vigil/widgets/bottom_navigation.dart';
 import 'package:sub_vigil/widgets/header.dart';
+import 'helpers/fake_auth_service.dart';
 
 void phoneSize(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 892);
@@ -41,7 +42,9 @@ void main() {
     tester,
   ) async {
     phoneSize(tester);
-    await tester.pumpWidget(const MyApp());
+    final auth = FakeAuthService.signedIn();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(MyApp(authService: auth));
     await tester.pumpAndSettle();
     expect(tester.widget<Header>(find.byType(Header)).title, 'Home');
     for (final title in ['Add item', 'Settings', 'Subscriptions', 'Home']) {

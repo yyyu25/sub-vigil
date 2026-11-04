@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "726595642005",
+    "project_id": "subvigil-51574",
+    "storage_bucket": "subvigil-51574.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:726595642005:android:7c6c16c839cd0bc412b19c",
+        "android_client_info": {
+          "package_name": "com.subvigil.sub_vigil"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkCefHRwxKyhskQ2R0YOaQZAQUOuw-bCM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sub_vigil/auth/auth_controller.dart';
 import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/widgets/settings_row.dart';
 import 'package:sub_vigil/widgets/subscription_form_widgets.dart';
@@ -7,7 +8,8 @@ enum _ProAction { preview, restore }
 
 class SettingsPage extends StatelessWidget {
   final AppSettings settings;
-  const SettingsPage({super.key, required this.settings});
+  final AuthController? auth;
+  const SettingsPage({super.key, required this.settings, this.auth});
 
   Future<T?> _sheet<T>(BuildContext context, Widget child) =>
       showModalBottomSheet<T>(
@@ -328,7 +330,7 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: settings,
+    listenable: Listenable.merge([settings, if (auth != null) auth!]),
     builder: (context, _) => SingleChildScrollView(
       key: const Key('settings-scroll'),
       padding: const EdgeInsets.all(20),
@@ -341,12 +343,14 @@ class SettingsPage extends StatelessWidget {
               Row(
                 spacing: 12,
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 22,
                     backgroundColor: Color(0xFFEAF1FF),
                     child: Text(
-                      'ZT',
-                      style: TextStyle(fontSize: 14, color: formBlue),
+                      (auth?.user?.email ?? '').isNotEmpty
+                          ? auth!.user!.email![0].toUpperCase()
+                          : 'SV',
+                      style: const TextStyle(fontSize: 14, color: formBlue),
                     ),
                   ),
                   Expanded(
@@ -354,14 +358,22 @@ class SettingsPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 2,
                       children: [
-                        const Text(
-                          'Zhengxin Tao',
-                          style: TextStyle(
+                        Text(
+                          auth?.user?.displayName ?? 'Your account',
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: formInk,
                           ),
                         ),
+                        if (auth?.user?.email != null)
+                          Text(
+                            auth!.user!.email!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: formMuted,
+                            ),
+                          ),
                         Text(
                           settings.isProPreview
                               ? 'Personal account · Pro preview'
@@ -383,7 +395,7 @@ class SettingsPage extends StatelessWidget {
                   FormIcon('status-check'),
                   Expanded(
                     child: Text(
-                      'Local preview · cloud sync not connected.',
+                      'Subscription sync is not connected yet.',
                       style: TextStyle(fontSize: 12, color: formMuted),
                     ),
                   ),
@@ -501,8 +513,21 @@ class SettingsPage extends StatelessWidget {
               ),
             ],
           ),
+          if (auth != null) ...[
+            if (auth!.error != null)
+              Text(
+                auth!.error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            OutlinedButton.icon(
+              key: const Key('sign-out'),
+              onPressed: auth!.busy ? null : () => auth!.signOut(),
+              icon: const Icon(Icons.logout),
+              label: Text(auth!.busy ? 'Signing out…' : 'Sign out'),
+            ),
+          ],
           const Text(
-            'SubVigil · UI preview\nPreferences reset when the app restarts.',
+            'SubVigil · UI preview\nPreferences reset on restart or sign-out.',
             style: TextStyle(fontSize: 12, color: formMuted),
           ),
         ],

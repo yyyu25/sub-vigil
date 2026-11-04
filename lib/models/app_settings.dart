@@ -16,6 +16,16 @@ class AppSettings extends ChangeNotifier {
   int get reminderDays => _reminderDays;
   TimeOfDay get reminderTime => _reminderTime;
 
+  void reset() {
+    _isProPreview = false;
+    _notificationsEnabled = true;
+    _voiceInputEnabled = true;
+    _followDeviceLanguage = false;
+    _reminderDays = 3;
+    _reminderTime = const TimeOfDay(hour: 9, minute: 0);
+    notifyListeners();
+  }
+
   void setProPreview(bool value) {
     if (_isProPreview == value) return;
     _isProPreview = value;

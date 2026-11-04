@@ -6,6 +6,7 @@ import 'package:sub_vigil/pages/settings_page.dart';
 import 'package:sub_vigil/widgets/ads_banner.dart';
 import 'package:sub_vigil/widgets/bottom_navigation.dart';
 import 'package:sub_vigil/widgets/header.dart';
+import 'helpers/fake_auth_service.dart';
 
 Future<void> openApp(
   WidgetTester tester, {
@@ -15,7 +16,9 @@ Future<void> openApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(const MyApp());
+  final auth = FakeAuthService.signedIn();
+  addTearDown(auth.dispose);
+  await tester.pumpWidget(MyApp(authService: auth));
   await tester.pumpAndSettle();
   await openTab(tester, 'Settings');
 }
