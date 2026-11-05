@@ -23,13 +23,13 @@ The tests will prove that:
 3. A signed-in user cannot read, create, update, or delete another user's subscription.
 4. A subscription is rejected when required fields are missing or unexpected fields are added.
 5. A subscription is rejected for an unsupported currency, billing cycle, status, or field type.
-6. `reminderDays` must remain within 0 through 365.
+6. `reminderDays` must be one of the five values supported by Add Item and Settings: `1`, `3`, `7`, `15`, or `30`.
 7. `createdAt` cannot be changed during an update.
 8. Allowed fields such as `updatedAt`, amount, and reminder days can be changed when the resulting document remains valid.
 
 ## Files and commands
 
-- Keep the production policy in `firestore.rules` as the single source of truth.
+- Keep the production policy in `firestore.rules` as the single source of truth and narrow its current `0` through `365` reminder range to the five supported values.
 - Add a small Node-based rules test setup under `test/firestore_rules/`.
 - Add only the packages needed for official Firebase rules testing.
 - Add a project command that runs the tests through `firebase emulators:exec`.
