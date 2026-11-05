@@ -52,3 +52,6 @@ app.*.map.json
 
 # Local VS Code configuration
 .vscode/settings.json
+
+# Isolated development workspaces
+.worktrees/
