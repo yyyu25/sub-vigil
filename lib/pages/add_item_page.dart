@@ -5,7 +5,7 @@ import 'package:sub_vigil/widgets/voice_input_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 class AddItemPage extends StatefulWidget {
-  final ValueChanged<SubscriptionDraft>? onSaved;
+  final Future<void> Function(SubscriptionDraft)? onSaved;
   final int initialReminderDays;
   final bool voiceInputEnabled;
   final bool notificationsEnabled;
@@ -34,6 +34,8 @@ class _AddItemPageState extends State<AddItemPage> {
   DateTime _nextPayment = DateUtils.dateOnly(DateTime.now());
   bool _hasTrial = false;
   late int _reminderDays;
+  bool _isSaving = false;
+  String? _saveError;
   bool get isEditMode => widget.initialDraft != null;
 
   @override
@@ -202,7 +204,24 @@ class _AddItemPageState extends State<AddItemPage> {
       context.pop(draft);
       return;
     }
-    widget.onSaved?.call(draft);
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+
+    try {
+      await widget.onSaved?.call(draft);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveError = 'Could not save. Please try again.';
+      });
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
     await _sheet<void>(
       FormSheet(
         title: isEditMode ? 'Changes preview' : 'Subscription preview',
@@ -239,7 +258,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 : 'Reminders are off in Settings.',
           ),
           const Text(
-            'UI preview: database storage and notification scheduling come next.',
+            'Your subscription has been saved.',
             style: TextStyle(fontSize: 12, color: formMuted),
           ),
           FormButton(
@@ -532,9 +551,21 @@ class _AddItemPageState extends State<AddItemPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             FormButton(
-              isEditMode ? 'Save changes' : 'Save subscription',
-              onPressed: _save,
+              _isSaving
+                  ? 'Saving…'
+                  : isEditMode
+                  ? 'Save changes'
+                  : 'Save subscription',
+              onPressed: _isSaving ? () {} : _save,
             ),
+            if (_saveError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _saveError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.red, fontSize: 12),
+              ),
+            ],
             if (isEditMode) ...[
               const SizedBox(height: 12),
               OutlinedButton(

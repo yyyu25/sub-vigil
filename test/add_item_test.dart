@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sub_vigil/main.dart';
+import 'package:sub_vigil/data/subscription_repository.dart';
+import 'package:sub_vigil/models/subscription.dart';
 import 'package:sub_vigil/models/subscription_draft.dart';
 import 'package:sub_vigil/pages/add_item_page.dart';
 import 'package:sub_vigil/widgets/ads_banner.dart';
@@ -18,7 +22,7 @@ void phoneSize(WidgetTester tester) {
 
 Future<void> pumpForm(
   WidgetTester tester, {
-  ValueChanged<SubscriptionDraft>? onSaved,
+  Future<void> Function(SubscriptionDraft)? onSaved,
   bool isPro = false,
 }) async {
   phoneSize(tester);
@@ -38,6 +42,44 @@ Future<void> pumpForm(
 }
 
 void main() {
+  testWidgets('the Add Item route saves through the shared repository', (
+    tester,
+  ) async {
+    phoneSize(tester);
+    final auth = FakeAuthService.signedIn();
+    final repository = _AddItemRepository();
+    addTearDown(auth.dispose);
+    addTearDown(repository.dispose);
+
+    await tester.pumpWidget(
+      MyApp(
+        authService: auth,
+        subscriptionRepositoryBuilder: (_) => repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigation),
+        matching: find.text('Add item'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('service-name')), 'Netflix');
+    await tester.tap(find.text('Choose a category'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entertainment'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('billing-amount')), '17.99');
+
+    await tester.tap(find.text('Save subscription'));
+    await tester.pumpAndSettle();
+
+    expect(repository.addedDraft?.serviceName, 'Netflix');
+    expect(repository.addedDraft?.amountMinor, 1799);
+    expect(find.text('Subscription preview'), findsOneWidget);
+  });
+
   testWidgets('all four tabs navigate and show the correct header', (
     tester,
   ) async {
@@ -74,7 +116,7 @@ void main() {
     tester,
   ) async {
     var saves = 0;
-    await pumpForm(tester, onSaved: (_) => saves++);
+    await pumpForm(tester, onSaved: (_) async => saves++);
     await tester.tap(find.text('Save subscription'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a service name.'), findsOneWidget);
@@ -97,7 +139,7 @@ void main() {
     tester,
   ) async {
     SubscriptionDraft? saved;
-    await pumpForm(tester, onSaved: (draft) => saved = draft);
+    await pumpForm(tester, onSaved: (draft) async => saved = draft);
     await tester.enterText(
       find.byKey(const Key('service-name')),
       'Amazon Fresh',
@@ -122,6 +164,51 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Subscription preview'), findsNothing);
+  });
+
+  testWidgets('waits for storage before showing the success preview', (
+    tester,
+  ) async {
+    final saveCompleter = Completer<void>();
+    await pumpForm(tester, onSaved: (_) => saveCompleter.future);
+    await tester.enterText(find.byKey(const Key('service-name')), 'Netflix');
+    await tester.tap(find.text('Choose a category'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entertainment'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('billing-amount')), '17.99');
+
+    await tester.tap(find.text('Save subscription'));
+    await tester.pump();
+
+    expect(find.text('Saving…'), findsOneWidget);
+    expect(find.text('Subscription preview'), findsNothing);
+
+    saveCompleter.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subscription preview'), findsOneWidget);
+  });
+
+  testWidgets('storage failure shows an error instead of success', (
+    tester,
+  ) async {
+    await pumpForm(
+      tester,
+      onSaved: (_) async => throw StateError('Firestore unavailable'),
+    );
+    await tester.enterText(find.byKey(const Key('service-name')), 'Netflix');
+    await tester.tap(find.text('Choose a category'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entertainment'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('billing-amount')), '17.99');
+
+    await tester.tap(find.text('Save subscription'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subscription preview'), findsNothing);
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
   });
 
   testWidgets('trial, date and reminder controls update the form', (
@@ -219,4 +306,44 @@ void main() {
     expect(find.text('PRO'), findsOneWidget);
     expect(find.text('Save subscription'), findsOneWidget);
   });
+}
+
+class _AddItemRepository implements SubscriptionRepository {
+  final _subscriptions = StreamController<List<Subscription>>.broadcast();
+  SubscriptionDraft? addedDraft;
+
+  _AddItemRepository() {
+    _subscriptions.add(const []);
+  }
+
+  @override
+  Stream<List<Subscription>> watchSubscriptions() =>
+      _subscriptions.stream.startWith(const []);
+
+  @override
+  Future<Subscription> addSubscription(SubscriptionDraft draft) async {
+    addedDraft = draft;
+    final now = DateTime(2026, 11, 4);
+    return Subscription.fromDraft(
+      id: 'saved-subscription',
+      draft: draft,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  @override
+  Future<void> updateSubscription(Subscription subscription) async {}
+
+  @override
+  Future<void> deleteSubscription(String subscriptionId) async {}
+
+  Future<void> dispose() => _subscriptions.close();
+}
+
+extension<T> on Stream<T> {
+  Stream<T> startWith(T value) async* {
+    yield value;
+    yield* this;
+  }
 }

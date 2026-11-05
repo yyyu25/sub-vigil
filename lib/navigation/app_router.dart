@@ -156,16 +156,24 @@ GoRouter createAppRouter({
         GoRoute(
           path: AppRoutes.addItem,
           name: 'addItem',
-          pageBuilder: (_, _) => NoTransitionPage(
-            child: ListenableBuilder(
-              listenable: settings,
-              builder: (_, _) => AddItemPage(
-                initialReminderDays: settings.reminderDays,
-                voiceInputEnabled: settings.voiceInputEnabled,
-                notificationsEnabled: settings.notificationsEnabled,
+          pageBuilder: (_, _) {
+            final controller = subscriptionSession?.controller;
+            return NoTransitionPage(
+              child: ListenableBuilder(
+                listenable: settings,
+                builder: (_, _) => AddItemPage(
+                  onSaved: controller == null
+                      ? null
+                      : (draft) async {
+                          await controller.addSubscription(draft);
+                        },
+                  initialReminderDays: settings.reminderDays,
+                  voiceInputEnabled: settings.voiceInputEnabled,
+                  notificationsEnabled: settings.notificationsEnabled,
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.settings,
