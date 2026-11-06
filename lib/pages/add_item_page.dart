@@ -46,7 +46,7 @@ class _AddItemPageState extends State<AddItemPage> {
 
     if (draft != null) {
       _nameController.text = draft.serviceName;
-      _amountController.text = draft.amount.toStringAsFixed(2);
+      _amountController.text = (draft.amountMinor / 100).toStringAsFixed(2);
       _category = draft.category;
       _cycle = draft.billingCycle;
       _nextPayment = draft.nextPayment;
@@ -192,7 +192,7 @@ class _AddItemPageState extends State<AddItemPage> {
     final draft = SubscriptionDraft(
       serviceName: _nameController.text.trim(),
       category: _category!,
-      amount: double.parse(_amountController.text.trim()),
+      amountMinor: (double.parse(_amountController.text.trim()) * 100).round(),
       billingCycle: _cycle,
       nextPayment: _nextPayment,
       trialEnds: _hasTrial ? _nextPayment : null,
@@ -227,7 +227,7 @@ class _AddItemPageState extends State<AddItemPage> {
                   ),
                 ),
                 Text(
-                  'USD ${draft.amount.toStringAsFixed(2)} / ${draft.billingCycle.period} · ${_dateLabel(draft.nextPayment)}',
+                  'USD ${(draft.amountMinor / 100).toStringAsFixed(2)} / ${draft.billingCycle.period} · ${_dateLabel(draft.nextPayment)}',
                 ),
                 Text(draft.category),
               ],

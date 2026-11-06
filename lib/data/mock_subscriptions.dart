@@ -68,7 +68,7 @@ class MockSubscription {
     return SubscriptionDraft(
       serviceName: name,
       category: category,
-      amount: double.parse(price.replaceAll('\$', '')),
+      amountMinor: (double.parse(price.replaceAll('\$', '')) * 100).round(),
       billingCycle: BillingCycle.monthly,
       nextPayment: nextPayment,
       trialEnds: null,

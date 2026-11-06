@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:sub_vigil/models/subscription.dart';
 
 class SubscriptionCalendar extends StatefulWidget {
-  const SubscriptionCalendar({super.key});
+  final List<Subscription> subscriptions;
+
+  const SubscriptionCalendar({
+    super.key,
+    required this.subscriptions,
+  });
 
   @override
   State<SubscriptionCalendar> createState() => _SubscriptionCalendarState();
@@ -78,6 +84,12 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
     final leadingDays = firstDay.weekday % 7;
 
     final totalCells = ((leadingDays + daysInMonth + 6) ~/ 7) * 7;
+    final selectedPayments = widget.subscriptions
+        .where(
+          (subscription) =>
+              _isSameDay(subscription.nextPayment, _selectedDate),
+        )
+        .toList();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -168,6 +180,9 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
 
               final isSelected = _isSameDay(date, _selectedDate);
               final isToday = _isSameDay(date, DateTime.now());
+              final hasPayment = widget.subscriptions.any(
+                (subscription) => _isSameDay(subscription.nextPayment, date),
+              );
 
               return InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -177,7 +192,11 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
                 child: Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected ? _blue : Colors.transparent,
+                    color: isSelected
+                        ? _blue
+                        : hasPayment
+                        ? const Color(0xFFEAF1FF)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     border: isToday && !isSelected
                         ? Border.all(color: _blue)
@@ -215,13 +234,35 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
 
           const SizedBox(height: 8),
 
-          const Text(
-            'No payments shown yet.',
-            style: TextStyle(color: _muted, fontSize: 12),
-          ),
-
-          // TODO: DATA - Show subscriptions for selected date.
-          // TODO: CALENDAR - Mark dates with upcoming payments.
+          if (selectedPayments.isEmpty)
+            const Text(
+              'No payments on this date.',
+              style: TextStyle(color: _muted, fontSize: 12),
+            )
+          else
+            for (final subscription in selectedPayments)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        subscription.serviceName,
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      r'$' +
+                          (subscription.amountMinor / 100).toStringAsFixed(2),
+                      style: const TextStyle(color: _ink, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
         ],
       ),
     );

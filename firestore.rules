@@ -1,0 +1,65 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validSubscription(data) {
+      return data.keys().hasAll([
+        'serviceName',
+        'category',
+        'amountMinor',
+        'currencyCode',
+        'billingCycle',
+        'nextPayment',
+        'trialEnds',
+        'reminderDays',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'serviceName',
+        'category',
+        'amountMinor',
+        'currencyCode',
+        'billingCycle',
+        'nextPayment',
+        'trialEnds',
+        'reminderDays',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.serviceName is string
+      && data.serviceName.size() > 0
+      && data.serviceName.size() <= 100
+      && data.category is string
+      && data.category.size() > 0
+      && data.amountMinor is int
+      && data.amountMinor >= 0
+      && data.currencyCode is string
+      && data.currencyCode == 'USD'
+      && data.billingCycle in ['weekly', 'monthly', 'yearly']
+      && data.nextPayment is timestamp
+      && (data.trialEnds == null || data.trialEnds is timestamp)
+      && data.reminderDays is int
+      && data.reminderDays in [1, 3, 7, 15, 30]
+      && data.status in ['active', 'paused']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{uid}/subscriptions/{subscriptionId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && validSubscription(request.resource.data);
+      allow update: if isOwner(uid)
+        && validSubscription(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+    }
+  }
+}

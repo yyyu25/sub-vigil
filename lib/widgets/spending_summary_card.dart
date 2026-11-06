@@ -1,10 +1,29 @@
 import 'package:flutter/material.dart';
 
 class SpendingSummaryCard extends StatelessWidget {
-  const SpendingSummaryCard({super.key});
+  final String weeklyAmount;
+  final String monthlyAmount;
+  final String yearlyAmount;
+  final int subscriptionCount;
+  final int trialCount;
+
+  const SpendingSummaryCard({
+    super.key,
+    required this.weeklyAmount,
+    required this.monthlyAmount,
+    required this.yearlyAmount,
+    required this.subscriptionCount,
+    required this.trialCount,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final subscriptionLabel = subscriptionCount == 1
+        ? '1 subscription'
+        : '$subscriptionCount subscriptions';
+    final trialLabel =
+        trialCount == 1 ? '1 trial' : '$trialCount trials';
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -16,23 +35,21 @@ class SpendingSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: SpendingItem(label: 'Weekly', amount: '\$16.18'),
+                child: SpendingItem(label: 'Weekly', amount: weeklyAmount),
               ),
               Expanded(
-                child: SpendingItem(label: 'Monthly', amount: '\$70.13'),
+                child: SpendingItem(label: 'Monthly', amount: monthlyAmount),
               ),
               Expanded(
-                child: SpendingItem(label: 'Yearly', amount: '\$841.56'),
+                child: SpendingItem(label: 'Yearly', amount: yearlyAmount),
               ),
             ],
           ),
-
           const SizedBox(height: 12),
-
           const Text(
             'Equivalent spending across billing periods',
             style: TextStyle(
@@ -41,25 +58,26 @@ class SpendingSummaryCard extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-
           const SizedBox(height: 12),
           const Divider(height: 1, color: Color(0xFFDDE6F4)),
           const SizedBox(height: 12),
-
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '5 subscriptions',
-                style: TextStyle(
+                subscriptionLabel,
+                style: const TextStyle(
                   color: Color(0xFF2857D9),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               Text(
-                '0 trials',
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                trialLabel,
+                style: const TextStyle(
+                  color: Color(0xFF64748B),
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -102,6 +120,3 @@ class SpendingItem extends StatelessWidget {
     );
   }
 }
-
-// TODO: STATE - Replace mock spending amounts
-// and subscription counts with calculated values.

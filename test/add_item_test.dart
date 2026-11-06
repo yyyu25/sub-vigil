@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved?.serviceName, 'Amazon Fresh');
     expect(saved?.category, 'Food & groceries');
-    expect(saved?.amount, 14.99);
+    expect(saved?.amountMinor, 1499);
     expect(saved?.billingCycle, BillingCycle.yearly);
     expect(saved?.trialEnds, isNull);
     expect(saved?.reminderDays, 3);

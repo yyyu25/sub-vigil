@@ -9,6 +9,7 @@ import 'package:sub_vigil/pages/settings_page.dart';
 import 'package:sub_vigil/pages/subscriptions_page.dart';
 import 'package:sub_vigil/widgets/app_scaffold.dart';
 import 'package:sub_vigil/models/subscription_draft.dart';
+import 'package:sub_vigil/state/subscription_session.dart';
 
 class AppRoutes {
   static const login = '/login';
@@ -25,6 +26,7 @@ class AppRoutes {
 GoRouter createAppRouter({
   required AppSettings settings,
   required AuthController auth,
+  required SubscriptionSession? subscriptionSession,
   GlobalKey<NavigatorState>? navigatorKey,
 }) => GoRouter(
   navigatorKey: navigatorKey,
@@ -111,7 +113,14 @@ GoRouter createAppRouter({
         GoRoute(
           path: AppRoutes.home,
           name: 'home',
-          pageBuilder: (_, _) => const NoTransitionPage(child: HomePage()),
+          pageBuilder: (_, _) {
+            final controller = subscriptionSession?.controller;
+            return NoTransitionPage(
+              child: controller == null
+                  ? const Center(child: Text('Subscription data unavailable.'))
+                  : HomePage(controller: controller),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.subscriptionDetails,
@@ -135,8 +144,14 @@ GoRouter createAppRouter({
         GoRoute(
           path: AppRoutes.subscriptions,
           name: 'subscriptions',
-          pageBuilder: (_, _) =>
-              const NoTransitionPage(child: SubscriptionsPage()),
+          pageBuilder: (_, _) {
+            final controller = subscriptionSession?.controller;
+            return NoTransitionPage(
+              child: controller == null
+                  ? const Center(child: Text('Subscription data unavailable.'))
+                  : SubscriptionsPage(controller: controller),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.addItem,
