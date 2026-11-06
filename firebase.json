@@ -1,1 +1,33 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"subvigil-51574","appId":"1:726595642005:android:7c6c16c839cd0bc412b19c","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"subvigil-51574","configurations":{"android":"1:726595642005:android:7c6c16c839cd0bc412b19c"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": false
+    }
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "subvigil-51574",
+          "appId": "1:726595642005:android:7c6c16c839cd0bc412b19c",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "subvigil-51574",
+          "configurations": {
+            "android": "1:726595642005:android:7c6c16c839cd0bc412b19c"
+          }
+        }
+      }
+    }
+  }
+}

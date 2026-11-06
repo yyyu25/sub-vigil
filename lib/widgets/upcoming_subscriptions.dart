@@ -1,29 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/subscription.dart';
 import 'package:sub_vigil/widgets/upcoming_subscription_item.dart';
-import 'package:sub_vigil/data/mock_subscriptions.dart';
-import 'package:sub_vigil/navigation/app_router.dart';
 
 class UpcomingSubscriptions extends StatelessWidget {
-  const UpcomingSubscriptions({super.key});
+  final List<Subscription> subscriptions;
+
+  const UpcomingSubscriptions({
+    super.key,
+    required this.subscriptions,
+  });
 
   @override
   Widget build(BuildContext context) {
-    // TODO: MODEL - Replace these mock records with
-    // Subscription model data.
-    // TODO: STATE - Read upcoming subscriptions
-    // from SubscriptionCubit.
-    void openSubscription(String name) {
-      final subscription = MockSubscription.items.firstWhere(
-        (item) => item.name == name,
-      );
-
-      context.push(
-        AppRoutes.subscriptionDetails,
-        extra: subscription.toDraft(),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -50,9 +39,7 @@ class UpcomingSubscriptions extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 8),
-
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -61,46 +48,72 @@ class UpcomingSubscriptions extends StatelessWidget {
             border: Border.all(color: const Color(0xFFDDE6F4)),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
-            children: [
-              UpcomingSubscriptionItem(
-                initial: 'M',
-                name: 'Max (HBO)',
-                category: 'Entertainment',
-                price: '\$16.99',
-                billingPeriod: '/ month',
-                billingDate: 'Tomorrow · Oct 18',
-                isUrgent: true,
-                onTap: () => openSubscription('Max (HBO)'),
-              ),
-
-              Divider(height: 1, color: Color(0xFFDDE6F4)),
-
-              UpcomingSubscriptionItem(
-                initial: 'N',
-                name: 'Netflix',
-                category: 'Entertainment',
-                price: '\$17.99',
-                billingPeriod: '/ month',
-                billingDate: 'Nov 6 · In 20 days',
-                onTap: () => openSubscription('Netflix'),
-              ),
-
-              Divider(height: 1, color: Color(0xFFDDE6F4)),
-
-              UpcomingSubscriptionItem(
-                initial: 'D+',
-                name: 'Disney+',
-                category: 'Entertainment',
-                price: '\$16.99',
-                billingPeriod: '/ month',
-                billingDate: 'Nov 6 · In 20 days',
-                onTap: () => openSubscription('Disney+'),
-              ),
-            ],
-          ),
+          child: subscriptions.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'No upcoming payments.',
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (
+                      var index = 0;
+                      index < subscriptions.length;
+                      index++
+                    ) ...[
+                      UpcomingSubscriptionItem(
+                        initial: _initial(subscriptions[index].serviceName),
+                        name: subscriptions[index].serviceName,
+                        category: subscriptions[index].category,
+                        price: _money(subscriptions[index].amountMinor),
+                        billingPeriod:
+                            '/ ${subscriptions[index].billingCycle.period}',
+                        billingDate: _dateLabel(
+                          context,
+                          subscriptions[index].nextPayment,
+                        ),
+                        isUrgent: _daysUntil(
+                              subscriptions[index].nextPayment,
+                            ) <=
+                            1,
+                      ),
+                      if (index < subscriptions.length - 1)
+                        const Divider(
+                          height: 1,
+                          color: Color(0xFFDDE6F4),
+                        ),
+                    ],
+                  ],
+                ),
         ),
       ],
     );
+  }
+
+  String _initial(String name) => name.trim().isEmpty
+      ? '?'
+      : name.trim().substring(0, 1).toUpperCase();
+
+  String _money(int amountMinor) =>
+      r'$' + (amountMinor / 100).toStringAsFixed(2);
+
+  int _daysUntil(DateTime date) {
+    final today = DateTime.now();
+    final start = DateTime(today.year, today.month, today.day);
+    final target = DateTime(date.year, date.month, date.day);
+    return target.difference(start).inDays;
+  }
+
+  String _dateLabel(BuildContext context, DateTime date) {
+    final difference = _daysUntil(date);
+    final relative = switch (difference) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      _ => 'In $difference days',
+    };
+    final formatted = MaterialLocalizations.of(context).formatMediumDate(date);
+    return '$formatted · $relative';
   }
 }
