@@ -23,7 +23,8 @@ not record audio. Automatic bill notifications are not scheduled yet.
 
 Settings includes Android push notifications, reminder timing, voice preferences,
 USD currency, language selection and an ad-free Pro preview. The push preference
-is stored on the device; other preferences reset on restart or sign-out. See
+is stored on the device. Default reminder days and time are saved per account
+and restored on sign-in. Other preview preferences reset on restart or sign-out. See
 [Firebase Messaging](docs/firebase-messaging.md) to send a test push.
 The Pro upgrade is still a preview and does not charge users.
 
@@ -33,3 +34,10 @@ For the database integration, use the authenticated UID and listen for account
 changes. See [Firebase Auth handoff](docs/firebase-auth.md).
 
 Checks: `flutter analyze` and `flutter test`.
+
+Cloud reminder settings use `users/{uid}/settings/preferences`. To enable them
+in the shared Firebase project, deploy the reviewed `firestore.rules` from `main`:
+
+```sh
+firebase deploy --only firestore:rules --project subvigil-51574
+```

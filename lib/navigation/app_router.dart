@@ -171,12 +171,15 @@ GoRouter createAppRouter({
                   ? const Center(child: Text('Subscription data unavailable.'))
                   : ListenableBuilder(
                       listenable: settings,
-                      builder: (_, _) => AddItemPage(
-                        onSaved: controller.addSubscription,
-                        initialReminderDays: settings.reminderDays,
-                        voiceInputEnabled: settings.voiceInputEnabled,
-                        notificationsEnabled: settings.notificationsEnabled,
-                      ),
+                      builder: (_, _) => settings.loadingReminders
+                          ? const Center(child: CircularProgressIndicator())
+                          : AddItemPage(
+                              onSaved: controller.addSubscription,
+                              initialReminderDays: settings.reminderDays,
+                              voiceInputEnabled: settings.voiceInputEnabled,
+                              notificationsEnabled:
+                                  settings.notificationsEnabled,
+                            ),
                     ),
             );
           },

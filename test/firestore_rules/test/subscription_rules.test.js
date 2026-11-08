@@ -140,10 +140,10 @@ describe('production subscription rules', () => {
     }
   });
 
-  it('allows only reminder values supported by the app', async () => {
+  it('allows whole-day subscription reminders from 0 to 365', async () => {
     const database = testEnvironment.authenticatedContext('user-a').firestore();
 
-    for (const days of [1, 3, 7, 15, 30]) {
+    for (const days of [0, 1, 7, 30, 365]) {
       await assertSucceeds(
         setDoc(
           subscriptionRef(database, 'user-a', `allowed-${days}`),
@@ -152,7 +152,7 @@ describe('production subscription rules', () => {
       );
     }
 
-    for (const days of [0, 2, 14, 31, 365]) {
+    for (const days of [-1, 1.5, 366]) {
       await assertFails(
         setDoc(
           subscriptionRef(database, 'user-a', `denied-${days}`),
@@ -178,5 +178,37 @@ describe('production subscription rules', () => {
         updatedAt: Timestamp.fromDate(new Date('2026-11-06T08:00:00Z')),
       }),
     );
+  });
+
+  it('allows only the signed-in owner to read and write reminder preferences', async () => {
+    const owner = testEnvironment.authenticatedContext('user-a').firestore();
+    const other = testEnvironment.authenticatedContext('user-b').firestore();
+    const guest = testEnvironment.unauthenticatedContext().firestore();
+    const preferences = (db) => doc(db, 'users', 'user-a', 'settings', 'preferences');
+    const defaults = { reminderDays: 7, reminderMinutes: 630 };
+
+    await assertSucceeds(setDoc(preferences(owner), defaults));
+    await assertSucceeds(getDoc(preferences(owner)));
+    await assertSucceeds(updateDoc(preferences(owner), { reminderDays: 15 }));
+    for (const database of [other, guest]) {
+      await assertFails(getDoc(preferences(database)));
+      await assertFails(setDoc(preferences(database), defaults));
+    }
+  });
+
+  it('rejects invalid or unexpected reminder preference fields', async () => {
+    const owner = testEnvironment.authenticatedContext('user-a').firestore();
+    const reference = doc(owner, 'users', 'user-a', 'settings', 'preferences');
+
+    for (const data of [
+      { reminderDays: 7 },
+      { reminderDays: 2, reminderMinutes: 630 },
+      { reminderDays: 7, reminderMinutes: -1 },
+      { reminderDays: 7, reminderMinutes: 1440 },
+      { reminderDays: 7, reminderMinutes: 9.5 },
+      { reminderDays: 7, reminderMinutes: 630, notificationsEnabled: true },
+    ]) {
+      await assertFails(setDoc(reference, data));
+    }
   });
 });

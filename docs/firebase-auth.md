@@ -19,9 +19,11 @@ subscriptions, cancel database listeners and clear cached data on sign-out or
 account changes, and enforce ownership with Firestore rules. Do not use email
 as the document owner key. The subscription repository uses this UID.
 
-Most local preferences reset when accounts change. The push preference is stored
-on the device; see [Firebase Messaging](firebase-messaging.md). Password reset,
-email verification and store payments are not included.
+Reminder defaults load from the signed-in user's `users/{uid}/settings/preferences`
+document. The push preference is stored on the device; see
+[Firebase Messaging](firebase-messaging.md). Other preview preferences reset
+when accounts change. Password reset, email verification and store payments
+are not included.
 
 ## Android integration check
 

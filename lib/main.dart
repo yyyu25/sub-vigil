@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/auth/auth_controller.dart';
 import 'package:sub_vigil/auth/auth_service.dart';
 import 'package:sub_vigil/data/firestore_subscription_repository.dart';
+import 'package:sub_vigil/data/reminder_defaults_repository.dart';
 import 'package:sub_vigil/firebase_options.dart';
 import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/navigation/app_router.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   runApp(
     MyApp(
       pushClient: FirebasePushClient(),
+      reminderRepository: FirestoreReminderDefaultsRepository(),
       subscriptionRepositoryBuilder: (uid) =>
           FirestoreSubscriptionRepository(uid: uid),
     ),
@@ -29,12 +31,14 @@ Future<void> main() async {
 class MyApp extends StatefulWidget {
   final AuthService? authService;
   final PushClient? pushClient;
+  final ReminderDefaultsRepository? reminderRepository;
   final SubscriptionRepositoryBuilder? subscriptionRepositoryBuilder;
 
   const MyApp({
     super.key,
     this.authService,
     this.pushClient,
+    this.reminderRepository,
     this.subscriptionRepositoryBuilder,
   });
 
@@ -43,7 +47,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  final AppSettings _settings = AppSettings();
+  late final AppSettings _settings;
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   late final AuthController _auth;
@@ -58,6 +62,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    _settings = AppSettings(reminderRepository: widget.reminderRepository);
     _auth = AuthController(widget.authService ?? FirebaseAuthService());
     final repositoryBuilder = widget.subscriptionRepositoryBuilder;
     if (repositoryBuilder != null) {
@@ -95,7 +100,7 @@ class _MyAppState extends State<MyApp> {
     _subscriptionSession?.updateUid(_auth.uid);
     // Dismiss private overlays and clear session preferences on account changes.
     _navigatorKey.currentState?.popUntil((route) => route is PageRoute);
-    _settings.reset();
+    _settings.resetForAccount(_auth.uid);
     _handlePushChange();
   }
 
