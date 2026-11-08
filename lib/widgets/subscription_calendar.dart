@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:sub_vigil/models/subscription.dart';
+import 'package:sub_vigil/models/subscription_draft.dart';
 
 class SubscriptionCalendar extends StatefulWidget {
   final List<Subscription> subscriptions;
 
-  const SubscriptionCalendar({
-    super.key,
-    required this.subscriptions,
-  });
+  const SubscriptionCalendar({super.key, required this.subscriptions});
 
   @override
   State<SubscriptionCalendar> createState() => _SubscriptionCalendarState();
@@ -15,7 +13,7 @@ class SubscriptionCalendar extends StatefulWidget {
 
 class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
   late DateTime _displayedMonth;
-  late DateTime _selectedDate;
+  DateTime? _selectedDate;
 
   static const Color _blue = Color(0xFF2857D9);
   static const Color _ink = Color(0xFF142644);
@@ -52,7 +50,6 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
     super.initState();
 
     final today = DateTime.now();
-    _selectedDate = DateTime(today.year, today.month, today.day);
     _displayedMonth = DateTime(today.year, today.month);
   }
 
@@ -62,11 +59,58 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
         _displayedMonth.year,
         _displayedMonth.month + offset,
       );
+
+      _selectedDate = null;
     });
   }
 
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  bool _hasPaymentOn(Subscription subscription, DateTime date) {
+    final start = DateUtils.dateOnly(subscription.nextPayment);
+    final target = DateUtils.dateOnly(date);
+
+    // Do not generate payments before the next payment date.
+    if (target.isBefore(start)) return false;
+
+    switch (subscription.billingCycle) {
+      case BillingCycle.weekly:
+        final days = DateTime.utc(
+          target.year,
+          target.month,
+          target.day,
+        ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+        return days % 7 == 0;
+
+      case BillingCycle.monthly:
+        final months =
+            (target.year - start.year) * 12 + (target.month - start.month);
+
+        if (months < 0) return false;
+
+        // Clamp the original billing day to the target month's last day.
+        final lastDay = DateTime(target.year, target.month + 1, 0).day;
+
+        final expectedDay = start.day > lastDay ? lastDay : start.day;
+
+        return target.day == expectedDay;
+
+      case BillingCycle.yearly:
+        final years = target.year - start.year;
+
+        if (years < 0 || target.month != start.month) {
+          return false;
+        }
+
+        // Handles February 29 in non-leap years.
+        final lastDay = DateTime(target.year, target.month + 1, 0).day;
+
+        final expectedDay = start.day > lastDay ? lastDay : start.day;
+
+        return target.day == expectedDay;
+    }
   }
 
   @override
@@ -84,12 +128,16 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
     final leadingDays = firstDay.weekday % 7;
 
     final totalCells = ((leadingDays + daysInMonth + 6) ~/ 7) * 7;
-    final selectedPayments = widget.subscriptions
-        .where(
-          (subscription) =>
-              _isSameDay(subscription.nextPayment, _selectedDate),
-        )
-        .toList();
+
+    final selectedDate = _selectedDate;
+
+    final selectedPayments = selectedDate == null
+        ? <Subscription>[]
+        : widget.subscriptions
+              .where(
+                (subscription) => _hasPaymentOn(subscription, selectedDate),
+              )
+              .toList();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -178,10 +226,11 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
                 dayNumber,
               );
 
-              final isSelected = _isSameDay(date, _selectedDate);
+              final isSelected =
+                  _selectedDate != null && _isSameDay(date, _selectedDate!);
               final isToday = _isSameDay(date, DateTime.now());
               final hasPayment = widget.subscriptions.any(
-                (subscription) => _isSameDay(subscription.nextPayment, date),
+                (subscription) => _hasPaymentOn(subscription, date),
               );
 
               return InkWell(
@@ -221,48 +270,55 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
           const Divider(color: _border),
           const SizedBox(height: 12),
 
-          Text(
-            'Selected date: '
-            '${_months[_selectedDate.month - 1]} '
-            '${_selectedDate.day}, ${_selectedDate.year}',
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          if (selectedPayments.isEmpty)
+          if (selectedDate == null)
             const Text(
-              'No payments on this date.',
+              'Select a date to view payments.',
               style: TextStyle(color: _muted, fontSize: 12),
             )
-          else
-            for (final subscription in selectedPayments)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        subscription.serviceName,
-                        style: const TextStyle(
-                          color: _ink,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+          else ...[
+            Text(
+              'Selected date: '
+              '${_months[selectedDate.month - 1]} '
+              '${selectedDate.day}, ${selectedDate.year}',
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            if (selectedPayments.isEmpty)
+              const Text(
+                'No payments on this date.',
+                style: TextStyle(color: _muted, fontSize: 12),
+              )
+            else
+              for (final subscription in selectedPayments)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          subscription.serviceName,
+                          style: const TextStyle(
+                            color: _ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      r'$' +
-                          (subscription.amountMinor / 100).toStringAsFixed(2),
-                      style: const TextStyle(color: _ink, fontSize: 13),
-                    ),
-                  ],
+                      Text(
+                        r'$' +
+                            (subscription.amountMinor / 100).toStringAsFixed(2),
+                        style: const TextStyle(color: _ink, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+          ],
         ],
       ),
     );

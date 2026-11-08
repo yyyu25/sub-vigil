@@ -5,11 +5,17 @@ import 'package:sub_vigil/state/subscription_controller.dart';
 import 'package:sub_vigil/widgets/next_payment_card.dart';
 import 'package:sub_vigil/widgets/spending_summary_card.dart';
 import 'package:sub_vigil/widgets/upcoming_subscriptions.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/subscription.dart';
 
 class HomePage extends StatelessWidget {
   final SubscriptionController controller;
 
   const HomePage({super.key, required this.controller});
+
+  void _openSubscription(BuildContext context, Subscription subscription) {
+    context.pushNamed('subscriptionDetails', extra: subscription);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,8 +35,7 @@ class HomePage extends StatelessWidget {
         }
 
         final subscriptions = controller.subscriptions;
-        final monthlyMinor =
-            monthlyTotalsByCurrency(subscriptions)['USD'] ?? 0;
+        final monthlyMinor = monthlyTotalsByCurrency(subscriptions)['USD'] ?? 0;
         final weeklyMinor = monthlyMinor * 12 / 52;
         final yearlyMinor = monthlyMinor * 12;
         final upcoming = upcomingSubscriptions(
@@ -61,8 +66,18 @@ class HomePage extends StatelessWidget {
                 subscriptionCount: subscriptions.length,
                 trialCount: trialCount,
               ),
-              NextPaymentCard(subscription: upcoming.firstOrNull),
-              UpcomingSubscriptions(subscriptions: upcoming.take(3).toList()),
+              NextPaymentCard(
+                subscription: upcoming.firstOrNull,
+                onTap: upcoming.isEmpty
+                    ? null
+                    : () => _openSubscription(context, upcoming.first),
+              ),
+
+              UpcomingSubscriptions(
+                subscriptions: upcoming.take(3).toList(),
+                onSubscriptionTap: (subscription) =>
+                    _openSubscription(context, subscription),
+              ),
             ],
           ),
         );

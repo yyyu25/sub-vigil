@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sub_vigil/models/subscription.dart';
 import 'package:sub_vigil/state/subscription_controller.dart';
 import 'package:sub_vigil/widgets/subscription_calendar.dart';
+import 'package:go_router/go_router.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   final SubscriptionController controller;
@@ -29,9 +30,11 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
 
   List<Subscription> get _filteredSubscriptions {
     return widget.controller.subscriptions.where((subscription) {
-      final matchesSearch = subscription.serviceName.toLowerCase().contains(
-        _searchQuery.toLowerCase().trim(),
-      );
+      final matchesSearch =
+          _isCalendarView ||
+          subscription.serviceName.toLowerCase().contains(
+            _searchQuery.toLowerCase().trim(),
+          );
       final matchesCategory =
           _selectedCategory == 'All' ||
           subscription.category == _selectedCategory ||
@@ -39,6 +42,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               !_categories.contains(subscription.category));
       return matchesSearch && matchesCategory;
     }).toList();
+  }
+
+  void _openSubscription(Subscription subscription) {
+    context.pushNamed('subscriptionDetails', extra: subscription);
   }
 
   @override
@@ -71,9 +78,8 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
 
   Widget _buildContent() {
     final filtered = _filteredSubscriptions;
-    final count = widget.controller.subscriptions.length;
-    final countLabel =
-        count == 1 ? '1 subscription' : '$count subscriptions';
+    final count = filtered.length;
+    final countLabel = count == 1 ? '1 subscription' : '$count subscriptions';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -116,28 +122,29 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               ),
             ],
           ),
-          TextField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _searchQuery = value),
-            decoration: InputDecoration(
-              hintText: 'Search subscriptions',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: const Color(0xFFF5F8FF),
-              contentPadding: const EdgeInsets.symmetric(
-                vertical: 12,
-                horizontal: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFDDE6F4)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFDDE6F4)),
+          if (!_isCalendarView)
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                hintText: 'Search subscriptions',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: const Color(0xFFF5F8FF),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFDDE6F4)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFDDE6F4)),
+                ),
               ),
             ),
-          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -184,7 +191,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               child: Column(
                 children: [
                   for (var index = 0; index < filtered.length; index++) ...[
-                    _SubscriptionCard(subscription: filtered[index]),
+                    _SubscriptionCard(
+                      subscription: filtered[index],
+                      onTap: () => _openSubscription(filtered[index]),
+                    ),
                     if (index < filtered.length - 1)
                       const Divider(height: 1, color: Color(0xFFDDE6F4)),
                   ],
@@ -223,52 +233,88 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
 
 class _SubscriptionCard extends StatelessWidget {
   final Subscription subscription;
+  final VoidCallback onTap;
 
-  const _SubscriptionCard({required this.subscription});
+  const _SubscriptionCard({required this.subscription, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final name = subscription.serviceName;
-    final initial =
-        name.trim().isEmpty ? '?' : name.trim().substring(0, 1).toUpperCase();
+    final initial = name.trim().isEmpty
+        ? '?'
+        : name.trim().substring(0, 1).toUpperCase();
     final formattedDate = MaterialLocalizations.of(
       context,
     ).formatMediumDate(subscription.nextPayment);
-    final price =
-        r'$' + (subscription.amountMinor / 100).toStringAsFixed(2);
+    final price = r'$' + (subscription.amountMinor / 100).toStringAsFixed(2);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF1FF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              initial,
-              style: const TextStyle(
-                color: Color(0xFF2857D9),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF1FF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: Color(0xFF2857D9),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    subscription.serviceName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF142644),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    subscription.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 12,
+                    ),
+                  ),
+                  Text(
+                    formattedDate,
+                    style: const TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  subscription.serviceName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  price,
                   style: const TextStyle(
                     color: Color(0xFF142644),
                     fontSize: 14,
@@ -276,16 +322,7 @@ class _SubscriptionCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  subscription.category,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF64748B),
-                    fontSize: 12,
-                  ),
-                ),
-                Text(
-                  formattedDate,
+                  '/ ${subscription.billingCycle.period}',
                   style: const TextStyle(
                     color: Color(0xFF64748B),
                     fontSize: 12,
@@ -293,30 +330,8 @@ class _SubscriptionCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                price,
-                style: const TextStyle(
-                  color: Color(0xFF142644),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Text(
-                '/ ${subscription.billingCycle.period}',
-                style: const TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

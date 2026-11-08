@@ -32,6 +32,14 @@ void main() {
       ),
     );
 
+    // Initially, no date is selected.
+    expect(find.text('Select a date to view payments.'), findsOneWidget);
+
+    // Select the payment date.
+    await tester.tap(find.text('15'));
+    await tester.pumpAndSettle();
+
+    // Payment details should now appear.
     expect(find.text('Netflix'), findsOneWidget);
     expect(find.text(r'$17.99'), findsOneWidget);
   });

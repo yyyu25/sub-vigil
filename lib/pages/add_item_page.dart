@@ -3,21 +3,28 @@ import 'package:sub_vigil/models/subscription_draft.dart';
 import 'package:sub_vigil/widgets/subscription_form_widgets.dart';
 import 'package:sub_vigil/widgets/voice_input_sheet.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/subscription.dart';
 
 class AddItemPage extends StatefulWidget {
-  final ValueChanged<SubscriptionDraft>? onSaved;
+  final Future<Subscription> Function(SubscriptionDraft)? onSaved;
+  final Future<void> Function(Subscription)? onUpdate;
+  final Future<void> Function(String)? onDelete;
+
   final int initialReminderDays;
   final bool voiceInputEnabled;
   final bool notificationsEnabled;
-  final SubscriptionDraft? initialDraft;
+
+  final Subscription? initialSubscription;
 
   const AddItemPage({
     super.key,
     this.onSaved,
+    this.onUpdate,
+    this.onDelete,
     this.initialReminderDays = 3,
     this.voiceInputEnabled = true,
     this.notificationsEnabled = true,
-    this.initialDraft,
+    this.initialSubscription,
   });
   @override
   State<AddItemPage> createState() => _AddItemPageState();
@@ -34,23 +41,26 @@ class _AddItemPageState extends State<AddItemPage> {
   DateTime _nextPayment = DateUtils.dateOnly(DateTime.now());
   bool _hasTrial = false;
   late int _reminderDays;
-  bool get isEditMode => widget.initialDraft != null;
+  bool get isEditMode => widget.initialSubscription != null;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
 
-    final draft = widget.initialDraft;
+    final subscription = widget.initialSubscription;
 
-    _reminderDays = draft?.reminderDays ?? widget.initialReminderDays;
+    _reminderDays = subscription?.reminderDays ?? widget.initialReminderDays;
 
-    if (draft != null) {
-      _nameController.text = draft.serviceName;
-      _amountController.text = (draft.amountMinor / 100).toStringAsFixed(2);
-      _category = draft.category;
-      _cycle = draft.billingCycle;
-      _nextPayment = draft.nextPayment;
-      _hasTrial = draft.trialEnds != null;
+    if (subscription != null) {
+      _nameController.text = subscription.serviceName;
+      _amountController.text = (subscription.amountMinor / 100).toStringAsFixed(
+        2,
+      );
+      _category = subscription.category;
+      _cycle = subscription.billingCycle;
+      _nextPayment = subscription.nextPayment;
+      _hasTrial = subscription.trialEnds != null;
     }
   }
 
@@ -180,7 +190,10 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
+
     FocusScope.of(context).unfocus();
+
     if (!_formKey.currentState!.validate()) {
       _scrollController.animateTo(
         0,
@@ -189,6 +202,7 @@ class _AddItemPageState extends State<AddItemPage> {
       );
       return;
     }
+
     final draft = SubscriptionDraft(
       serviceName: _nameController.text.trim(),
       category: _category!,
@@ -198,81 +212,120 @@ class _AddItemPageState extends State<AddItemPage> {
       trialEnds: _hasTrial ? _nextPayment : null,
       reminderDays: _reminderDays,
     );
-    if (isEditMode) {
-      context.pop(draft);
-      return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      if (isEditMode) {
+        // EDIT: Update an existing Firestore document.
+        final original = widget.initialSubscription!;
+
+        final updated = Subscription(
+          id: original.id,
+          serviceName: draft.serviceName,
+          category: draft.category,
+          amountMinor: draft.amountMinor,
+          currencyCode: original.currencyCode,
+          billingCycle: draft.billingCycle,
+          nextPayment: draft.nextPayment,
+          trialEnds: draft.trialEnds,
+          reminderDays: draft.reminderDays,
+          status: original.status,
+          createdAt: original.createdAt,
+          updatedAt: original.updatedAt,
+        );
+
+        final update = widget.onUpdate;
+        if (update == null) {
+          throw StateError('Update callback is not configured.');
+        }
+
+        await update(updated);
+
+        if (!mounted) return;
+        context.pop();
+      } else {
+        // ADD: Create a new Firestore document.
+        final add = widget.onSaved;
+        if (add == null) {
+          throw StateError('Add callback is not configured.');
+        }
+
+        await add(draft);
+
+        if (!mounted) return;
+        context.goNamed('subscriptions');
+      }
+    } catch (error) {
+      _showError(
+        isEditMode
+            ? 'Failed to update subscription. Please try again.'
+            : 'Failed to save subscription. Please try again.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
-    widget.onSaved?.call(draft);
-    await _sheet<void>(
-      FormSheet(
-        title: isEditMode ? 'Changes preview' : 'Subscription preview',
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEDF8F3),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 10,
-              children: [
-                const FormIcon('check'),
-                Text(
-                  draft.serviceName,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: formInk,
-                  ),
-                ),
-                Text(
-                  'USD ${(draft.amountMinor / 100).toStringAsFixed(2)} / ${draft.billingCycle.period} · ${_dateLabel(draft.nextPayment)}',
-                ),
-                Text(draft.category),
-              ],
-            ),
-          ),
-          Text(
-            widget.notificationsEnabled
-                ? 'Reminder: ${draft.reminderDays} ${draft.reminderDays == 1 ? 'day' : 'days'} before ${_hasTrial ? 'the trial ends' : 'the next payment'}.'
-                : 'Reminders are off in Settings.',
-          ),
-          const Text(
-            'UI preview: database storage and notification scheduling come next.',
-            style: TextStyle(fontSize: 12, color: formMuted),
-          ),
-          FormButton(
-            'Done',
-            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _confirmEndSubscription() async {
+    if (_isSaving || !isEditMode) return;
+
+    final subscription = widget.initialSubscription!;
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('End subscription?'),
-        content: const Text('Are you sure you want to end this subscription?'),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove subscription?'),
+        content: Text(
+          'Remove ${subscription.serviceName} from SubVigil? '
+          'This will permanently delete the tracked record. '
+          'It will not cancel the subscription with the provider.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('End subscription'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
           ),
         ],
       ),
     );
 
-    if (!mounted || confirmed != true) return;
+    if (!mounted || confirmed != true || _isSaving) return;
 
-    // TODO: Connect to subscription update logic.
+    setState(() => _isSaving = true);
+
+    try {
+      final delete = widget.onDelete;
+      if (delete == null) {
+        throw StateError('Delete callback is not configured.');
+      }
+
+      await delete(subscription.id);
+
+      if (!mounted) return;
+
+      context.pop();
+    } catch (error) {
+      _showError('Failed to remove subscription. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -532,19 +585,23 @@ class _AddItemPageState extends State<AddItemPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             FormButton(
-              isEditMode ? 'Save changes' : 'Save subscription',
+              _isSaving
+                  ? 'Processing...'
+                  : isEditMode
+                  ? 'Save changes'
+                  : 'Save subscription',
               onPressed: _save,
             ),
             if (isEditMode) ...[
               const SizedBox(height: 12),
               OutlinedButton(
-                onPressed: _confirmEndSubscription,
+                onPressed: _isSaving ? null : _confirmEndSubscription,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,
                   side: const BorderSide(color: Colors.red),
                   minimumSize: const Size.fromHeight(48),
                 ),
-                child: const Text('End subscription'),
+                child: const Text('Remove subscription'),
               ),
             ],
           ],

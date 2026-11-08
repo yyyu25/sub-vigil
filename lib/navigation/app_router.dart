@@ -8,8 +8,8 @@ import 'package:sub_vigil/pages/home_page.dart';
 import 'package:sub_vigil/pages/settings_page.dart';
 import 'package:sub_vigil/pages/subscriptions_page.dart';
 import 'package:sub_vigil/widgets/app_scaffold.dart';
-import 'package:sub_vigil/models/subscription_draft.dart';
 import 'package:sub_vigil/state/subscription_session.dart';
+import 'package:sub_vigil/models/subscription.dart';
 
 class AppRoutes {
   static const login = '/login';
@@ -40,8 +40,7 @@ GoRouter createAppRouter({
     }
     if (auth.user == null) return authPage ? null : AppRoutes.login;
     if (authPage || path == AppRoutes.loading) return AppRoutes.home;
-    if (path == AppRoutes.subscriptionDetails &&
-        state.extra is! SubscriptionDraft) {
+    if (path == AppRoutes.subscriptionDetails && state.extra is! Subscription) {
       return AppRoutes.subscriptions;
     }
     return null;
@@ -126,18 +125,23 @@ GoRouter createAppRouter({
           path: AppRoutes.subscriptionDetails,
           name: 'subscriptionDetails',
           pageBuilder: (context, state) {
-            final draft = state.extra as SubscriptionDraft;
+            final subscription = state.extra as Subscription;
+            final controller = subscriptionSession?.controller;
 
             return NoTransitionPage(
-              child: ListenableBuilder(
-                listenable: settings,
-                builder: (context, child) => AddItemPage(
-                  initialDraft: draft,
-                  initialReminderDays: settings.reminderDays,
-                  voiceInputEnabled: settings.voiceInputEnabled,
-                  notificationsEnabled: settings.notificationsEnabled,
-                ),
-              ),
+              child: controller == null
+                  ? const Center(child: Text('Subscription data unavailable.'))
+                  : ListenableBuilder(
+                      listenable: settings,
+                      builder: (context, child) => AddItemPage(
+                        initialSubscription: subscription,
+                        onUpdate: controller.updateSubscription,
+                        onDelete: controller.deleteSubscription,
+                        initialReminderDays: settings.reminderDays,
+                        voiceInputEnabled: settings.voiceInputEnabled,
+                        notificationsEnabled: settings.notificationsEnabled,
+                      ),
+                    ),
             );
           },
         ),
@@ -153,20 +157,29 @@ GoRouter createAppRouter({
             );
           },
         ),
+
         GoRoute(
           path: AppRoutes.addItem,
           name: 'addItem',
-          pageBuilder: (_, _) => NoTransitionPage(
-            child: ListenableBuilder(
-              listenable: settings,
-              builder: (_, _) => AddItemPage(
-                initialReminderDays: settings.reminderDays,
-                voiceInputEnabled: settings.voiceInputEnabled,
-                notificationsEnabled: settings.notificationsEnabled,
-              ),
-            ),
-          ),
+          pageBuilder: (_, _) {
+            final controller = subscriptionSession?.controller;
+
+            return NoTransitionPage(
+              child: controller == null
+                  ? const Center(child: Text('Subscription data unavailable.'))
+                  : ListenableBuilder(
+                      listenable: settings,
+                      builder: (_, _) => AddItemPage(
+                        onSaved: controller.addSubscription,
+                        initialReminderDays: settings.reminderDays,
+                        voiceInputEnabled: settings.voiceInputEnabled,
+                        notificationsEnabled: settings.notificationsEnabled,
+                      ),
+                    ),
+            );
+          },
         ),
+
         GoRoute(
           path: AppRoutes.settings,
           name: 'settings',

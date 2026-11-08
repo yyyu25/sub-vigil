@@ -5,10 +5,12 @@ import 'package:sub_vigil/widgets/upcoming_subscription_item.dart';
 
 class UpcomingSubscriptions extends StatelessWidget {
   final List<Subscription> subscriptions;
+  final ValueChanged<Subscription>? onSubscriptionTap;
 
   const UpcomingSubscriptions({
     super.key,
     required this.subscriptions,
+    this.onSubscriptionTap,
   });
 
   @override
@@ -74,16 +76,14 @@ class UpcomingSubscriptions extends StatelessWidget {
                           context,
                           subscriptions[index].nextPayment,
                         ),
-                        isUrgent: _daysUntil(
-                              subscriptions[index].nextPayment,
-                            ) <=
-                            1,
+                        isUrgent:
+                            _daysUntil(subscriptions[index].nextPayment) <= 1,
+                        onTap: onSubscriptionTap == null
+                            ? null
+                            : () => onSubscriptionTap!(subscriptions[index]),
                       ),
                       if (index < subscriptions.length - 1)
-                        const Divider(
-                          height: 1,
-                          color: Color(0xFFDDE6F4),
-                        ),
+                        const Divider(height: 1, color: Color(0xFFDDE6F4)),
                     ],
                   ],
                 ),
@@ -92,9 +92,8 @@ class UpcomingSubscriptions extends StatelessWidget {
     );
   }
 
-  String _initial(String name) => name.trim().isEmpty
-      ? '?'
-      : name.trim().substring(0, 1).toUpperCase();
+  String _initial(String name) =>
+      name.trim().isEmpty ? '?' : name.trim().substring(0, 1).toUpperCase();
 
   String _money(int amountMinor) =>
       r'$' + (amountMinor / 100).toStringAsFixed(2);

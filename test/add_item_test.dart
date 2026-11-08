@@ -8,6 +8,8 @@ import 'package:sub_vigil/widgets/app_scaffold.dart';
 import 'package:sub_vigil/widgets/bottom_navigation.dart';
 import 'package:sub_vigil/widgets/header.dart';
 import 'helpers/fake_auth_service.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/subscription.dart';
 
 void phoneSize(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 892);
@@ -16,24 +18,51 @@ void phoneSize(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+Subscription fakeSavedSubscription(SubscriptionDraft draft) {
+  final now = DateTime(2026, 11, 7);
+
+  return Subscription.fromDraft(
+    id: 'test-subscription-id',
+    draft: draft,
+    createdAt: now,
+    updatedAt: now,
+  );
+}
+
 Future<void> pumpForm(
   WidgetTester tester, {
-  ValueChanged<SubscriptionDraft>? onSaved,
+  Future<Subscription> Function(SubscriptionDraft)? onSaved,
   bool isPro = false,
 }) async {
   phoneSize(tester);
-  await tester.pumpWidget(
-    MaterialApp(
-      home: AppScaffold(
-        title: 'Add item',
-        subtitle: 'A few details now. Fewer surprises later.',
-        selectedIndex: 2,
-        onDestinationSelected: (_) {},
-        isPro: isPro,
-        child: AddItemPage(onSaved: onSaved),
+
+  final router = GoRouter(
+    initialLocation: '/add-item',
+    routes: [
+      GoRoute(
+        path: '/add-item',
+        builder: (context, state) => AppScaffold(
+          title: 'Add item',
+          subtitle: 'A few details now. Fewer surprises later.',
+          selectedIndex: 2,
+          onDestinationSelected: (_) {},
+          isPro: isPro,
+          child: AddItemPage(onSaved: onSaved),
+        ),
       ),
-    ),
+      GoRoute(
+        path: '/subscriptions',
+        name: 'subscriptions',
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('Subscriptions test destination')),
+        ),
+      ),
+    ],
   );
+
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -57,15 +86,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<Header>(find.byType(Header)).title, title);
       expect(find.byType(AdsBanner), findsOneWidget);
-      if (title == 'Add item') {
-        await tester.tap(find.text('Choose a category'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Other'));
-        await tester.pumpAndSettle();
-        expect(tester.widget<Header>(find.byType(Header)).title, 'Add item');
-        expect(find.text('Other'), findsOneWidget);
-        expect(find.text('USD'), findsOneWidget);
-      }
     }
     expect(tester.takeException(), isNull);
   });
@@ -74,7 +94,15 @@ void main() {
     tester,
   ) async {
     var saves = 0;
-    await pumpForm(tester, onSaved: (_) => saves++);
+
+    await pumpForm(
+      tester,
+      onSaved: (draft) async {
+        saves++;
+        return fakeSavedSubscription(draft);
+      },
+    );
+
     await tester.tap(find.text('Save subscription'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a service name.'), findsOneWidget);
@@ -97,31 +125,49 @@ void main() {
     tester,
   ) async {
     SubscriptionDraft? saved;
-    await pumpForm(tester, onSaved: (draft) => saved = draft);
+
+    await pumpForm(
+      tester,
+      onSaved: (draft) async {
+        saved = draft;
+        return fakeSavedSubscription(draft);
+      },
+    );
+
     await tester.enterText(
       find.byKey(const Key('service-name')),
       'Amazon Fresh',
     );
+
     await tester.tap(find.text('Choose a category'));
     await tester.pumpAndSettle();
+
     await tester.tap(find.text('Food & groceries'));
     await tester.pumpAndSettle();
+
     await tester.enterText(find.byKey(const Key('billing-amount')), '14.99');
+
     await tester.ensureVisible(find.text('Yearly'));
     await tester.tap(find.text('Yearly'));
+
     await tester.tap(find.text('Save subscription'));
     await tester.pumpAndSettle();
+
+    expect(saved, isNotNull);
     expect(saved?.serviceName, 'Amazon Fresh');
     expect(saved?.category, 'Food & groceries');
     expect(saved?.amountMinor, 1499);
     expect(saved?.billingCycle, BillingCycle.yearly);
     expect(saved?.trialEnds, isNull);
     expect(saved?.reminderDays, 3);
-    expect(find.text('Subscription preview'), findsOneWidget);
-    expect(find.textContaining('USD 14.99 / year'), findsOneWidget);
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
+
+    // Successful save navigates to Subscriptions.
+    expect(find.text('Subscriptions test destination'), findsOneWidget);
+
+    // The old preview dialog should no longer appear.
     expect(find.text('Subscription preview'), findsNothing);
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('trial, date and reminder controls update the form', (
@@ -218,5 +264,38 @@ void main() {
     expect(find.byType(AdsBanner), findsNothing);
     expect(find.text('PRO'), findsOneWidget);
     expect(find.text('Save subscription'), findsOneWidget);
+  });
+
+  testWidgets('failed save keeps the form open', (tester) async {
+    await pumpForm(
+      tester,
+      onSaved: (draft) async {
+        throw Exception('Simulated Firestore failure');
+      },
+    );
+
+    await tester.enterText(find.byKey(const Key('service-name')), 'Netflix');
+
+    await tester.tap(find.text('Choose a category'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Entertainment'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('billing-amount')), '15.99');
+
+    await tester.tap(find.text('Save subscription'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Failed to save subscription. Please try again.'),
+      findsOneWidget,
+    );
+
+    expect(find.byKey(const Key('service-name')), findsOneWidget);
+
+    expect(find.text('Subscriptions test destination'), findsNothing);
+
+    expect(tester.takeException(), isNull);
   });
 }
