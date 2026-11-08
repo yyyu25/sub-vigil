@@ -567,6 +567,11 @@ class _AddItemPageState extends State<AddItemPage> {
                         ),
                       ),
                     ),
+                    if (!widget.notificationsEnabled)
+                      const Text(
+                        'Push notifications are off on this device.',
+                        style: TextStyle(fontSize: 12, color: formMuted),
+                      ),
                   ],
                 ),
                 const Text(
