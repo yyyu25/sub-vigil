@@ -15,16 +15,17 @@ Signed-out users are redirected to `/login`; Settings shows the signed-in email.
 Android is configured for Firebase project `subvigil-51574`.
 
 Add Item supports form validation, category/date pickers, billing cycles,
-trial details, reminder selection and a confirmation sheet. `onSaved` returns a
-`SubscriptionDraft` for later state/storage integration.
+trial details and reminder selection. Subscriptions are saved per account in
+Firestore and shared between Home and Subscriptions.
 
 Voice entry is a clearly labeled UI preview with an editable example; it does
-not record audio. Database storage and notification scheduling are not connected.
+not record audio. Automatic bill notifications are not scheduled yet.
 
-Settings includes notifications, reminder timing, voice preferences, USD currency,
-language selection and an ad-free Pro preview. Preferences carry across tabs and
-apply to new Add Item forms, but reset on restart or sign-out. This prototype displays English
-and USD only. Pro/restore actions do not charge or verify a store purchase.
+Settings includes Android push notifications, reminder timing, voice preferences,
+USD currency, language selection and an ad-free Pro preview. The push preference
+is stored on the device; other preferences reset on restart or sign-out. See
+[Firebase Messaging](docs/firebase-messaging.md) to send a test push.
+The Pro upgrade is still a preview and does not charge users.
 
 Android build: JDK 17 or 21; checked with Flutter 3.47.5 and JDK 21.
 

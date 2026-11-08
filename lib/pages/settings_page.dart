@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sub_vigil/auth/auth_controller.dart';
 import 'package:sub_vigil/models/app_settings.dart';
+import 'package:sub_vigil/notifications/push_controller.dart';
 import 'package:sub_vigil/widgets/settings_row.dart';
 import 'package:sub_vigil/widgets/subscription_form_widgets.dart';
 
@@ -9,7 +12,18 @@ enum _ProAction { preview, restore }
 class SettingsPage extends StatelessWidget {
   final AppSettings settings;
   final AuthController? auth;
-  const SettingsPage({super.key, required this.settings, this.auth});
+  final PushController? push;
+  const SettingsPage({super.key, required this.settings, this.auth, this.push});
+
+  Future<void> _copyPushToken(BuildContext context) async {
+    final token = push?.token;
+    if (token == null) return;
+    await Clipboard.setData(ClipboardData(text: token));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Push test token copied.')));
+  }
 
   Future<T?> _sheet<T>(BuildContext context, Widget child) =>
       showModalBottomSheet<T>(
@@ -297,7 +311,8 @@ class SettingsPage extends StatelessWidget {
         const Text('Reminders', style: TextStyle(fontWeight: FontWeight.w600)),
         const Text(
           'Default timing applies to new items. Individual bills can use '
-          'their own timing. Notification delivery is not connected in this UI preview.',
+          'their own timing. Push notifications can receive test messages; '
+          'automatic bill reminders are not scheduled yet.',
         ),
         const Text('Feedback', style: TextStyle(fontWeight: FontWeight.w600)),
         const Text(
@@ -330,7 +345,11 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([settings, if (auth != null) auth!]),
+    listenable: Listenable.merge([
+      settings,
+      if (auth != null) auth!,
+      if (push != null) push!,
+    ]),
     builder: (context, _) => SingleChildScrollView(
       key: const Key('settings-scroll'),
       padding: const EdgeInsets.all(20),
@@ -395,7 +414,7 @@ class SettingsPage extends StatelessWidget {
                   FormIcon('status-check'),
                   Expanded(
                     child: Text(
-                      'Subscription sync is not connected yet.',
+                      'Subscriptions are linked to this account.',
                       style: TextStyle(fontSize: 12, color: formMuted),
                     ),
                   ),
@@ -437,22 +456,46 @@ class SettingsPage extends StatelessWidget {
                   SettingsRow(
                     icon: const FormIcon('bell'),
                     title: 'Notifications',
-                    subtitle: 'Bill and trial reminders',
+                    subtitle: push?.busy == true
+                        ? 'Updating device notifications…'
+                        : 'Push notifications on this device',
                     trailing: Semantics(
                       label: 'Notifications',
                       child: Switch(
                         key: const Key('notifications-switch'),
                         value: settings.notificationsEnabled,
                         activeTrackColor: formBlue,
-                        onChanged: settings.setNotificationsEnabled,
+                        onChanged: push == null
+                            ? settings.setNotificationsEnabled
+                            : push!.busy
+                            ? null
+                            : push!.setEnabled,
                       ),
                     ),
                   ),
+                  if (push?.error case final error?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  if (kDebugMode && push?.token != null)
+                    SettingsRow(
+                      key: const Key('copy-push-token'),
+                      icon: const Icon(Icons.copy, size: 20, color: formBlue),
+                      title: 'Copy push test token',
+                      subtitle: 'Use in Firebase Console',
+                      onTap: () => _copyPushToken(context),
+                    ),
                   SettingsRow(
                     key: const Key('reminder-defaults-row'),
                     icon: const FormIcon('settings-calendar'),
                     title: 'Reminder defaults',
-                    subtitle: 'Set how early we notify you',
+                    subtitle: 'Default timing for new items',
                     value:
                         '${settings.reminderDays} ${settings.reminderDays == 1 ? 'day' : 'days'}',
                     onTap: () => _reminderDefaults(context),
@@ -527,7 +570,7 @@ class SettingsPage extends StatelessWidget {
             ),
           ],
           const Text(
-            'SubVigil · UI preview\nPreferences reset on restart or sign-out.',
+            'SubVigil\nPush settings stay on this device. Other preferences reset on restart or sign-out.',
             style: TextStyle(fontSize: 12, color: formMuted),
           ),
         ],

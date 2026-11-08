@@ -10,6 +10,7 @@ import 'package:sub_vigil/pages/subscriptions_page.dart';
 import 'package:sub_vigil/widgets/app_scaffold.dart';
 import 'package:sub_vigil/state/subscription_session.dart';
 import 'package:sub_vigil/models/subscription.dart';
+import 'package:sub_vigil/notifications/push_controller.dart';
 
 class AppRoutes {
   static const login = '/login';
@@ -27,6 +28,7 @@ GoRouter createAppRouter({
   required AppSettings settings,
   required AuthController auth,
   required SubscriptionSession? subscriptionSession,
+  PushController? push,
   GlobalKey<NavigatorState>? navigatorKey,
 }) => GoRouter(
   navigatorKey: navigatorKey,
@@ -184,7 +186,7 @@ GoRouter createAppRouter({
           path: AppRoutes.settings,
           name: 'settings',
           pageBuilder: (_, _) => NoTransitionPage(
-            child: SettingsPage(settings: settings, auth: auth),
+            child: SettingsPage(settings: settings, auth: auth, push: push),
           ),
         ),
       ],

@@ -1,6 +1,8 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sub_vigil/main.dart';
+import 'package:sub_vigil/data/firestore_subscription_repository.dart';
 import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/pages/settings_page.dart';
 import 'package:sub_vigil/widgets/ads_banner.dart';
@@ -18,7 +20,14 @@ Future<void> openApp(
   addTearDown(tester.view.resetDevicePixelRatio);
   final auth = FakeAuthService.signedIn();
   addTearDown(auth.dispose);
-  await tester.pumpWidget(MyApp(authService: auth));
+  final firestore = FakeFirebaseFirestore();
+  await tester.pumpWidget(
+    MyApp(
+      authService: auth,
+      subscriptionRepositoryBuilder: (uid) =>
+          FirestoreSubscriptionRepository(firestore: firestore, uid: uid),
+    ),
+  );
   await tester.pumpAndSettle();
   await openTab(tester, 'Settings');
 }
@@ -54,15 +63,10 @@ void main() {
       await openTab(tester, 'Settings');
       expect(tester.widget<Switch>(toggle).value, isFalse);
       await openTab(tester, 'Add item');
-      await tester.enterText(find.byKey(const Key('service-name')), 'Netflix');
-      await tester.tap(find.text('Choose a category'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Entertainment'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('billing-amount')), '14.99');
-      await tester.tap(find.text('Save subscription'));
-      await tester.pumpAndSettle();
-      expect(find.text('Reminders are off in Settings.'), findsOneWidget);
+      expect(
+        find.text('Push notifications are off on this device.'),
+        findsOneWidget,
+      );
     },
   );
 

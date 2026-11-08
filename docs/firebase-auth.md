@@ -17,11 +17,11 @@ For YA's Firestore integration, `FirebaseAuth.instance.authStateChanges()` is
 the same underlying session stream. Use the signed-in user's `uid` to scope
 subscriptions, cancel database listeners and clear cached data on sign-out or
 account changes, and enforce ownership with Firestore rules. Do not use email
-as the document owner key. Database integration and rules are a separate task.
+as the document owner key. The subscription repository uses this UID.
 
-Settings currently resets local preferences when accounts change. Subscription
-data is still demo data; authentication does not persist subscription entries.
-FCM, password reset, email verification and store payments are not included.
+Most local preferences reset when accounts change. The push preference is stored
+on the device; see [Firebase Messaging](firebase-messaging.md). Password reset,
+email verification and store payments are not included.
 
 ## Android integration check
 
