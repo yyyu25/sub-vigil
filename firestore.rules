@@ -63,5 +63,17 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isOwner(uid);
     }
+
+    match /users/{uid}/settings/preferences {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['reminderDays', 'reminderMinutes'])
+        && request.resource.data.keys().hasOnly(['reminderDays', 'reminderMinutes'])
+        && request.resource.data.reminderDays is int
+        && request.resource.data.reminderDays in [1, 3, 7, 15, 30]
+        && request.resource.data.reminderMinutes is int
+        && request.resource.data.reminderMinutes >= 0
+        && request.resource.data.reminderMinutes < 1440;
+    }
   }
 }

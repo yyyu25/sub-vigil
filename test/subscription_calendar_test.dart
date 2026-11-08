@@ -36,7 +36,9 @@ void main() {
     expect(find.text('Select a date to view payments.'), findsOneWidget);
 
     // Select the payment date.
-    await tester.tap(find.text('15'));
+    final paymentDay = find.text('${subscription.nextPayment.day}');
+    await tester.ensureVisible(paymentDay);
+    await tester.tap(paymentDay);
     await tester.pumpAndSettle();
 
     // Payment details should now appear.

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sub_vigil/main.dart';
 import 'package:sub_vigil/data/firestore_subscription_repository.dart';
+import 'package:sub_vigil/data/reminder_defaults_repository.dart';
 import 'package:sub_vigil/models/app_settings.dart';
+import 'package:sub_vigil/models/reminder_defaults.dart';
 import 'package:sub_vigil/pages/settings_page.dart';
 import 'package:sub_vigil/widgets/ads_banner.dart';
 import 'package:sub_vigil/widgets/bottom_navigation.dart';
@@ -13,6 +15,8 @@ import 'helpers/fake_auth_service.dart';
 Future<void> openApp(
   WidgetTester tester, {
   Size size = const Size(412, 892),
+  FakeFirebaseFirestore? database,
+  ReminderDefaultsRepository? reminderRepository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -20,10 +24,13 @@ Future<void> openApp(
   addTearDown(tester.view.resetDevicePixelRatio);
   final auth = FakeAuthService.signedIn();
   addTearDown(auth.dispose);
-  final firestore = FakeFirebaseFirestore();
+  final firestore = database ?? FakeFirebaseFirestore();
   await tester.pumpWidget(
     MyApp(
       authService: auth,
+      reminderRepository:
+          reminderRepository ??
+          FirestoreReminderDefaultsRepository(firestore: firestore),
       subscriptionRepositoryBuilder: (uid) =>
           FirestoreSubscriptionRepository(firestore: firestore, uid: uid),
     ),
@@ -71,9 +78,10 @@ void main() {
   );
 
   testWidgets(
-    'reminder defaults cancel safely, save timing and apply to new forms',
+    'saved reminder defaults survive recreating the app and apply to new forms',
     (tester) async {
-      await openApp(tester);
+      final firestore = FakeFirebaseFirestore();
+      await openApp(tester, database: firestore);
       await openRow(tester, 'reminder-defaults-row');
       await tester.tap(find.text('30 days'));
       await tester.tap(find.byTooltip('Dismiss'));
@@ -100,6 +108,14 @@ void main() {
       expect(find.textContaining('Reminder time · 10:30'), findsOneWidget);
       await tester.tap(find.text('Save reminder defaults'));
       await tester.pumpAndSettle();
+      expect(find.text('Reminder defaults saved.'), findsOneWidget);
+      final saved = await firestore
+          .doc('users/test-user/settings/preferences')
+          .get();
+      expect(saved.data(), {'reminderDays': 7, 'reminderMinutes': 630});
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openApp(tester, database: firestore);
       expect(find.text('7 days'), findsOneWidget);
       await openRow(tester, 'reminder-defaults-row');
       expect(find.textContaining('Reminder time · 10:30'), findsOneWidget);
@@ -110,6 +126,39 @@ void main() {
       expect(find.text('7 days'), findsOneWidget);
     },
   );
+
+  testWidgets('failed reminder loads and saves can be retried', (tester) async {
+    final repository = _RetryReminderRepository();
+    await openApp(tester, reminderRepository: repository);
+    expect(
+      find.textContaining('Could not load reminder defaults'),
+      findsOneWidget,
+    );
+    await openRow(tester, 'reminder-defaults-row');
+    expect(find.text('3 days'), findsOneWidget);
+    await openRow(tester, 'reminder-defaults-row');
+    await tester.tap(find.text('15 days'));
+    await tester.tap(find.text('Save reminder defaults'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Could not save reminder defaults'),
+      findsOneWidget,
+    );
+    expect(find.text('Reminder defaults saved.'), findsNothing);
+    expect(repository.saved, isNull);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '15 days'))
+          .selected,
+      isTrue,
+    );
+
+    await tester.ensureVisible(find.text('Save reminder defaults'));
+    await tester.tap(find.text('Save reminder defaults'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reminder defaults saved.'), findsOneWidget);
+    expect(repository.saved?.days, 15);
+  });
 
   testWidgets(
     'voice preference disables and re-enables the Add Item microphone',
@@ -252,4 +301,22 @@ void main() {
     expect(find.byKey(const Key('help-row')).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _RetryReminderRepository implements ReminderDefaultsRepository {
+  int _loads = 0;
+  int _saves = 0;
+  ReminderDefaults? saved;
+
+  @override
+  Future<ReminderDefaults?> load(String uid) async {
+    if (++_loads == 1) throw StateError('Unavailable');
+    return saved;
+  }
+
+  @override
+  Future<void> save(String uid, ReminderDefaults defaults) async {
+    if (++_saves == 1) throw StateError('Unavailable');
+    saved = defaults;
+  }
 }

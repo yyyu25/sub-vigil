@@ -191,7 +191,7 @@ class FormSheet extends StatelessWidget {
 
 class FormButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   const FormButton(this.label, {super.key, required this.onPressed});
   @override
   Widget build(BuildContext context) => SizedBox(

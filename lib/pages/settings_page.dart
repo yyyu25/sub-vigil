@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sub_vigil/auth/auth_controller.dart';
 import 'package:sub_vigil/models/app_settings.dart';
+import 'package:sub_vigil/models/reminder_defaults.dart';
 import 'package:sub_vigil/notifications/push_controller.dart';
 import 'package:sub_vigil/widgets/settings_row.dart';
 import 'package:sub_vigil/widgets/subscription_form_widgets.dart';
@@ -156,7 +157,9 @@ class SettingsPage extends StatelessWidget {
   Future<void> _reminderDefaults(BuildContext context) async {
     var days = settings.reminderDays;
     var time = settings.reminderTime;
-    final save = await _sheet<bool>(
+    var saving = false;
+    var saveFailed = false;
+    await _sheet<void>(
       context,
       StatefulBuilder(
         builder: (sheetContext, update) => FormSheet(
@@ -164,14 +167,15 @@ class SettingsPage extends StatelessWidget {
           children: [
             _heading('A heads-up before you pay'),
             const Text(
-              'Used for new subscriptions. You can change the timing for any individual bill.',
+              'New subscriptions use this number of days by default. '
+              'The time is saved for when automatic reminders are available.',
               style: TextStyle(fontSize: 12, color: formMuted),
             ),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final option in [1, 3, 7, 15, 30])
+                for (final option in ReminderDefaults.supportedDays)
                   ChoiceChip(
                     label: Text(option == 1 ? '1 day' : '$option days'),
                     selected: days == option,
@@ -181,22 +185,26 @@ class SettingsPage extends StatelessWidget {
                     labelStyle: TextStyle(
                       color: days == option ? Colors.white : formMuted,
                     ),
-                    onSelected: (_) => update(() => days = option),
+                    onSelected: saving
+                        ? null
+                        : (_) => update(() => days = option),
                   ),
               ],
             ),
             TextButton(
               key: const Key('reminder-time'),
-              onPressed: () async {
-                final picked = await showTimePicker(
-                  context: sheetContext,
-                  initialTime: time,
-                  initialEntryMode: TimePickerEntryMode.input,
-                );
-                if (sheetContext.mounted && picked != null) {
-                  update(() => time = picked);
-                }
-              },
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final picked = await showTimePicker(
+                        context: sheetContext,
+                        initialTime: time,
+                        initialEntryMode: TimePickerEntryMode.input,
+                      );
+                      if (sheetContext.mounted && picked != null) {
+                        update(() => time = picked);
+                      }
+                    },
               child: Text('Reminder time · ${time.format(sheetContext)}'),
             ),
             const Text(
@@ -204,18 +212,55 @@ class SettingsPage extends StatelessWidget {
               'to prepare funds.',
               style: TextStyle(fontSize: 12, color: formMuted),
             ),
+            if (saveFailed)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Could not save reminder defaults. Please try again.',
+                  style: TextStyle(
+                    color: Theme.of(sheetContext).colorScheme.error,
+                  ),
+                ),
+              ),
             FormButton(
-              'Save reminder defaults',
-              onPressed: () =>
-                  Navigator.of(context, rootNavigator: true).pop(true),
+              saving ? 'Saving…' : 'Save reminder defaults',
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (saving) return;
+                      update(() {
+                        saving = true;
+                        saveFailed = false;
+                      });
+                      final saved = await settings.saveReminderDefaults(
+                        days: days,
+                        time: time,
+                      );
+                      if (!sheetContext.mounted ||
+                          ModalRoute.of(sheetContext)?.isCurrent != true) {
+                        return;
+                      }
+                      if (saved) {
+                        Navigator.of(sheetContext).pop();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Reminder defaults saved.'),
+                            ),
+                          );
+                        }
+                      } else {
+                        update(() {
+                          saving = false;
+                          saveFailed = true;
+                        });
+                      }
+                    },
             ),
           ],
         ),
       ),
     );
-    if (context.mounted && save == true) {
-      settings.setReminderDefaults(days: days, time: time);
-    }
   }
 
   Future<void> _currency(BuildContext context) => _sheet<void>(
@@ -495,10 +540,22 @@ class SettingsPage extends StatelessWidget {
                     key: const Key('reminder-defaults-row'),
                     icon: const FormIcon('settings-calendar'),
                     title: 'Reminder defaults',
-                    subtitle: 'Default timing for new items',
+                    subtitle: settings.loadingReminders
+                        ? 'Loading reminder defaults…'
+                        : settings.savingReminders
+                        ? 'Saving reminder defaults…'
+                        : settings.reminderLoadFailed
+                        ? 'Could not load reminder defaults. Tap to retry.'
+                        : 'Default timing for new items',
                     value:
-                        '${settings.reminderDays} ${settings.reminderDays == 1 ? 'day' : 'days'}',
-                    onTap: () => _reminderDefaults(context),
+                        settings.loadingReminders || settings.reminderLoadFailed
+                        ? null
+                        : '${settings.reminderDays} ${settings.reminderDays == 1 ? 'day' : 'days'}',
+                    onTap: settings.loadingReminders || settings.savingReminders
+                        ? null
+                        : settings.reminderLoadFailed
+                        ? settings.loadReminderDefaults
+                        : () => _reminderDefaults(context),
                   ),
                   SettingsRow(
                     key: const Key('currency-row'),
@@ -570,7 +627,8 @@ class SettingsPage extends StatelessWidget {
             ),
           ],
           const Text(
-            'SubVigil\nPush settings stay on this device. Other preferences reset on restart or sign-out.',
+            'SubVigil\nReminder defaults are saved to your account. '
+            'Push settings stay on this device.',
             style: TextStyle(fontSize: 12, color: formMuted),
           ),
         ],
