@@ -21,12 +21,11 @@ class SpendingSummaryCard extends StatelessWidget {
     final subscriptionLabel = subscriptionCount == 1
         ? '1 subscription'
         : '$subscriptionCount subscriptions';
-    final trialLabel =
-        trialCount == 1 ? '1 trial' : '$trialCount trials';
+    final trialLabel = trialCount == 1 ? '1 trial' : '$trialCount trials';
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: const Color(0xFFDDE6F4)),
@@ -49,7 +48,7 @@ class SpendingSummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const Text(
             'Equivalent spending across billing periods',
             style: TextStyle(
@@ -58,9 +57,9 @@ class SpendingSummaryCard extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const Divider(height: 1, color: Color(0xFFDDE6F4)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -74,10 +73,7 @@ class SpendingSummaryCard extends StatelessWidget {
               ),
               Text(
                 trialLabel,
-                style: const TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
               ),
             ],
           ),
@@ -103,7 +99,7 @@ class SpendingItem extends StatelessWidget {
           label,
           style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,

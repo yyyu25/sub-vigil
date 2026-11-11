@@ -74,7 +74,7 @@ class HomePage extends StatelessWidget {
               ),
 
               UpcomingSubscriptions(
-                subscriptions: upcoming.take(3).toList(),
+                subscriptions: upcoming.skip(1).toList(),
                 onSubscriptionTap: (subscription) =>
                     _openSubscription(context, subscription),
               ),

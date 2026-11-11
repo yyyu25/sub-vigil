@@ -3,6 +3,7 @@ import 'package:sub_vigil/models/subscription.dart';
 import 'package:sub_vigil/state/subscription_controller.dart';
 import 'package:sub_vigil/widgets/subscription_calendar.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sub_vigil/models/subscription_calculations.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   final SubscriptionController controller;
@@ -41,7 +42,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
           (_selectedCategory == 'Other' &&
               !_categories.contains(subscription.category));
       return matchesSearch && matchesCategory;
-    }).toList();
+    }).toList()..sort(
+      (a, b) =>
+          a.serviceName.toLowerCase().compareTo(b.serviceName.toLowerCase()),
+    );
   }
 
   void _openSubscription(Subscription subscription) {
@@ -243,9 +247,11 @@ class _SubscriptionCard extends StatelessWidget {
     final initial = name.trim().isEmpty
         ? '?'
         : name.trim().substring(0, 1).toUpperCase();
+    final paymentDate = nextPaymentOnOrAfter(subscription, DateTime.now());
+
     final formattedDate = MaterialLocalizations.of(
       context,
-    ).formatMediumDate(subscription.nextPayment);
+    ).formatMediumDate(paymentDate);
     final price = r'$' + (subscription.amountMinor / 100).toStringAsFixed(2);
 
     return InkWell(

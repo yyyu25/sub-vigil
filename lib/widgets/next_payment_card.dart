@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sub_vigil/models/subscription.dart';
+import 'package:sub_vigil/models/subscription_calculations.dart';
 
 class NextPaymentCard extends StatelessWidget {
   final Subscription? subscription;
@@ -10,12 +11,17 @@ class NextPaymentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = subscription;
+
+    final paymentDate = item == null
+        ? null
+        : nextPaymentOnOrAfter(item, DateTime.now());
+
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: item == null ? null : onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: const Color(0xFFDDE6F4)),
@@ -42,7 +48,7 @@ class NextPaymentCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             if (item == null)
               const Text(
                 'No payments in the next 30 days.',
@@ -51,35 +57,65 @@ class NextPaymentCard extends StatelessWidget {
             else ...[
               Row(
                 children: [
-                  Expanded(
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF1FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Text(
-                      item.serviceName,
+                      item.serviceName.trim().isEmpty
+                          ? '?'
+                          : item.serviceName
+                                .trim()
+                                .substring(0, 1)
+                                .toUpperCase(),
                       style: const TextStyle(
-                        color: Color(0xFF142644),
+                        color: Color(0xFF2857D9),
                         fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          item.serviceName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF142644),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _dateLabel(context, paymentDate!),
+                          style: const TextStyle(
+                            color: Color(0xFFB42318),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Text(
                     _money(item.amountMinor),
                     style: const TextStyle(
                       color: Color(0xFF142644),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(left: 36),
-                child: Text(
-                  _dateLabel(context, item.nextPayment),
-                  style: const TextStyle(
-                    color: Color(0xFFB42318),
-                    fontSize: 12,
-                  ),
-                ),
               ),
             ],
           ],
@@ -102,6 +138,6 @@ class NextPaymentCard extends StatelessWidget {
       _ => 'In $difference days',
     };
     final formatted = MaterialLocalizations.of(context).formatMediumDate(date);
-    return '$relative · $formatted';
+    return '$formatted · $relative';
   }
 }

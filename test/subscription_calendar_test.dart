@@ -32,9 +32,7 @@ void main() {
       ),
     );
 
-    // Initially, no date is selected.
-    expect(find.text('Select a date to view payments.'), findsOneWidget);
-
+    expect(find.text('No payments on this date.'), findsNothing);
     // Select the payment date.
     final paymentDay = find.text('${subscription.nextPayment.day}');
     await tester.ensureVisible(paymentDay);

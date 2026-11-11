@@ -115,6 +115,7 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
 
   @override
   Widget build(BuildContext context) {
+    final today = DateUtils.dateOnly(DateTime.now());
     final firstDay = DateTime(_displayedMonth.year, _displayedMonth.month, 1);
 
     final daysInMonth = DateTime(
@@ -131,7 +132,8 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
 
     final selectedDate = _selectedDate;
 
-    final selectedPayments = selectedDate == null
+    final selectedPayments =
+        selectedDate == null || selectedDate.isBefore(today)
         ? <Subscription>[]
         : widget.subscriptions
               .where(
@@ -209,9 +211,9 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
             itemCount: totalCells,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              mainAxisSpacing: 4,
+              mainAxisSpacing: 2,
               crossAxisSpacing: 2,
-              childAspectRatio: 1,
+              childAspectRatio: 1.3,
             ),
             itemBuilder: (context, index) {
               final dayNumber = index - leadingDays + 1;
@@ -228,10 +230,15 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
 
               final isSelected =
                   _selectedDate != null && _isSameDay(date, _selectedDate!);
-              final isToday = _isSameDay(date, DateTime.now());
-              final hasPayment = widget.subscriptions.any(
-                (subscription) => _hasPaymentOn(subscription, date),
-              );
+
+              final isToday = _isSameDay(date, today);
+              final isPast = date.isBefore(today);
+
+              final hasPayment =
+                  !isPast &&
+                  widget.subscriptions.any(
+                    (subscription) => _hasPaymentOn(subscription, date),
+                  );
 
               return InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -241,53 +248,52 @@ class _SubscriptionCalendarState extends State<SubscriptionCalendar> {
                 child: Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? _blue
-                        : hasPayment
-                        ? const Color(0xFFEAF1FF)
-                        : Colors.transparent,
+                    color: isSelected ? _blue : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
-                    border: isToday && !isSelected
-                        ? Border.all(color: _blue)
+                    border: isToday
+                        ? Border.all(color: isSelected ? _ink : _blue, width: 2)
                         : null,
                   ),
-                  child: Text(
-                    '$dayNumber',
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : _ink,
-                      fontSize: 13,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                    ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$dayNumber',
+                        style: TextStyle(
+                          color: isSelected
+                              ? Colors.white
+                              : isPast
+                              ? const Color(0xFF94A3B8)
+                              : _ink,
+                          fontSize: 13,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      if (hasPayment)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: isSelected ? Colors.white : _blue,
+                            shape: BoxShape.circle,
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 6),
+                    ],
                   ),
                 ),
               );
             },
           ),
 
-          const SizedBox(height: 16),
-          const Divider(color: _border),
-          const SizedBox(height: 12),
-
-          if (selectedDate == null)
-            const Text(
-              'Select a date to view payments.',
-              style: TextStyle(color: _muted, fontSize: 12),
-            )
-          else ...[
-            Text(
-              'Selected date: '
-              '${_months[selectedDate.month - 1]} '
-              '${selectedDate.day}, ${selectedDate.year}',
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-
-            const SizedBox(height: 8),
+          if (selectedDate != null) ...[
+            const SizedBox(height: 16),
+            const Divider(color: _border),
+            const SizedBox(height: 12),
 
             if (selectedPayments.isEmpty)
               const Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/models/subscription.dart';
 import 'package:sub_vigil/widgets/upcoming_subscription_item.dart';
+import 'package:sub_vigil/models/subscription_calculations.dart';
 
 class UpcomingSubscriptions extends StatelessWidget {
   final List<Subscription> subscriptions;
@@ -19,7 +20,6 @@ class UpcomingSubscriptions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
               'Upcoming',
@@ -29,7 +29,21 @@ class UpcomingSubscriptions extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            const SizedBox(width: 6),
+            const Expanded(
+              child: Text(
+                'Next 30 days',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+              ),
+            ),
             TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => context.goNamed('subscriptions'),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -41,7 +55,8 @@ class UpcomingSubscriptions extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+
+        const SizedBox(height: 4),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -54,7 +69,7 @@ class UpcomingSubscriptions extends StatelessWidget {
               ? const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Text(
-                    'No upcoming payments.',
+                    'No other upcoming payments.',
                     style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
                   ),
                 )
@@ -65,22 +80,29 @@ class UpcomingSubscriptions extends StatelessWidget {
                       index < subscriptions.length;
                       index++
                     ) ...[
-                      UpcomingSubscriptionItem(
-                        initial: _initial(subscriptions[index].serviceName),
-                        name: subscriptions[index].serviceName,
-                        category: subscriptions[index].category,
-                        price: _money(subscriptions[index].amountMinor),
-                        billingPeriod:
-                            '/ ${subscriptions[index].billingCycle.period}',
-                        billingDate: _dateLabel(
-                          context,
-                          subscriptions[index].nextPayment,
-                        ),
-                        isUrgent:
-                            _daysUntil(subscriptions[index].nextPayment) <= 1,
-                        onTap: onSubscriptionTap == null
-                            ? null
-                            : () => onSubscriptionTap!(subscriptions[index]),
+                      Builder(
+                        builder: (context) {
+                          final subscription = subscriptions[index];
+
+                          final paymentDate = nextPaymentOnOrAfter(
+                            subscription,
+                            DateTime.now(),
+                          );
+
+                          return UpcomingSubscriptionItem(
+                            initial: _initial(subscription.serviceName),
+                            name: subscription.serviceName,
+                            category: subscription.category,
+                            price: _money(subscription.amountMinor),
+                            billingPeriod:
+                                '/ ${subscription.billingCycle.period}',
+                            billingDate: _dateLabel(context, paymentDate),
+                            isUrgent: _daysUntil(paymentDate) <= 1,
+                            onTap: onSubscriptionTap == null
+                                ? null
+                                : () => onSubscriptionTap!(subscription),
+                          );
+                        },
                       ),
                       if (index < subscriptions.length - 1)
                         const Divider(height: 1, color: Color(0xFFDDE6F4)),
