@@ -18,6 +18,13 @@ Add Item supports form validation, category/date pickers, billing cycles,
 trial details and reminder selection. Subscriptions are saved per account in
 Firestore and shared between Home and Subscriptions.
 
+Home displays a spending summary, the next expected payment and other upcoming
+payments within 30 days. Subscriptions supports an alphabetical list with search
+and category filters, as well as a monthly calendar with recurring payment
+indicators and selectable payment details. Weekly, monthly and yearly payment
+dates are calculated dynamically from the stored `nextPayment` date and
+`billingCycle`, without automatically updating Firestore.
+
 Voice entry uses the Android microphone and speech recognition service. Start
 listening, say a service name, then review or edit it before applying it. Typing
 remains available if speech recognition cannot be used. Automatic bill/trial
