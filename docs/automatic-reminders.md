@@ -93,3 +93,17 @@ removal and retry; they do not send real notifications.
 - Temporary records were removed and original reminder settings restored.
 
 The optional Artifact Registry image cleanup policy remains unchanged.
+
+## Recurring-date alignment check — November 11, 2026
+
+- Backend deployed as revision `sendbillreminders-00002-wey` from commit `09165cc`.
+- Actual Flutter helper and backend matched all 15 date fixtures; 34 backend,
+  11 rule and 61 Flutter tests passed, with Flutter analysis clean.
+- The automatic 14:33 local run sent five correct November 12 notices for old
+  weekly/monthly/yearly anchors, a current trial and an expired trial. Original
+  anchors, trial dates and update timestamps remained unchanged.
+- No test notice sent before 14:30; a repeat run sent zero duplicates. Bill and
+  trial taps opened Subscriptions. Opt-out suppressed a newly eligible bill.
+- The emulator lost internet during the first opt-out attempt. Cold-starting
+  it with refreshed DNS restored connectivity; the opt-out check then passed.
+  Temporary records were removed and original reminder settings restored.
