@@ -11,6 +11,7 @@ import 'package:sub_vigil/widgets/app_scaffold.dart';
 import 'package:sub_vigil/state/subscription_session.dart';
 import 'package:sub_vigil/models/subscription.dart';
 import 'package:sub_vigil/notifications/push_controller.dart';
+import 'package:sub_vigil/voice/voice_recognizer.dart';
 
 class AppRoutes {
   static const login = '/login';
@@ -28,6 +29,7 @@ GoRouter createAppRouter({
   required AppSettings settings,
   required AuthController auth,
   required SubscriptionSession? subscriptionSession,
+  required VoiceRecognizer voiceRecognizer,
   PushController? push,
   GlobalKey<NavigatorState>? navigatorKey,
 }) => GoRouter(
@@ -137,6 +139,7 @@ GoRouter createAppRouter({
                       listenable: settings,
                       builder: (context, child) => AddItemPage(
                         initialSubscription: subscription,
+                        voiceRecognizer: voiceRecognizer,
                         onUpdate: controller.updateSubscription,
                         onDelete: controller.deleteSubscription,
                         initialReminderDays: settings.reminderDays,
@@ -175,6 +178,7 @@ GoRouter createAppRouter({
                           ? const Center(child: CircularProgressIndicator())
                           : AddItemPage(
                               onSaved: controller.addSubscription,
+                              voiceRecognizer: voiceRecognizer,
                               initialReminderDays: settings.reminderDays,
                               voiceInputEnabled: settings.voiceInputEnabled,
                               notificationsEnabled:

@@ -4,6 +4,7 @@ import 'package:sub_vigil/widgets/subscription_form_widgets.dart';
 import 'package:sub_vigil/widgets/voice_input_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/models/subscription.dart';
+import 'package:sub_vigil/voice/voice_recognizer.dart';
 
 class AddItemPage extends StatefulWidget {
   final Future<Subscription> Function(SubscriptionDraft)? onSaved;
@@ -13,6 +14,7 @@ class AddItemPage extends StatefulWidget {
   final int initialReminderDays;
   final bool voiceInputEnabled;
   final bool notificationsEnabled;
+  final VoiceRecognizer? voiceRecognizer;
 
   final Subscription? initialSubscription;
 
@@ -24,6 +26,7 @@ class AddItemPage extends StatefulWidget {
     this.initialReminderDays = 3,
     this.voiceInputEnabled = true,
     this.notificationsEnabled = true,
+    this.voiceRecognizer,
     this.initialSubscription,
   });
   @override
@@ -43,10 +46,12 @@ class _AddItemPageState extends State<AddItemPage> {
   late int _reminderDays;
   bool get isEditMode => widget.initialSubscription != null;
   bool _isSaving = false;
+  late final VoiceRecognizer _voiceRecognizer;
 
   @override
   void initState() {
     super.initState();
+    _voiceRecognizer = widget.voiceRecognizer ?? DeviceVoiceRecognizer();
 
     final subscription = widget.initialSubscription;
 
@@ -93,7 +98,9 @@ class _AddItemPageState extends State<AddItemPage> {
 
   Future<void> _voiceInput() async {
     if (!widget.voiceInputEnabled) return;
-    final name = await _sheet<String>(const VoiceInputSheet());
+    final name = await _sheet<String>(
+      VoiceInputSheet(recognizer: _voiceRecognizer),
+    );
     if (!mounted || name == null) return;
     if (name.isEmpty) {
       _nameFocus.requestFocus();
