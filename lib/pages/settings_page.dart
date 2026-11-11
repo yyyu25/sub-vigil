@@ -329,8 +329,9 @@ class SettingsPage extends StatelessWidget {
             'You can always type instead.',
           ),
           const Text(
-            'UI preview: the voice flow uses an editable example. '
-            'No microphone permission is requested and no audio is recorded.',
+            'Microphone access is requested when you start listening. '
+            'SubVigil does not store audio. Your device’s speech service may '
+            'process it online. You can revoke microphone access in Android Settings.',
             style: TextStyle(fontSize: 12, color: formMuted),
           ),
           FormButton('Done', onPressed: () => _close(context)),

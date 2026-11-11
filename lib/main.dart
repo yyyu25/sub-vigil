@@ -14,6 +14,7 @@ import 'package:sub_vigil/navigation/app_router.dart';
 import 'package:sub_vigil/notifications/push_client.dart';
 import 'package:sub_vigil/notifications/push_controller.dart';
 import 'package:sub_vigil/state/subscription_session.dart';
+import 'package:sub_vigil/voice/voice_recognizer.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,7 @@ class MyApp extends StatefulWidget {
   final AuthService? authService;
   final PushClient? pushClient;
   final ReminderDefaultsRepository? reminderRepository;
+  final VoiceRecognizer? voiceRecognizer;
   final SubscriptionRepositoryBuilder? subscriptionRepositoryBuilder;
 
   const MyApp({
@@ -39,6 +41,7 @@ class MyApp extends StatefulWidget {
     this.authService,
     this.pushClient,
     this.reminderRepository,
+    this.voiceRecognizer,
     this.subscriptionRepositoryBuilder,
   });
 
@@ -52,6 +55,7 @@ class _MyAppState extends State<MyApp> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   late final AuthController _auth;
   late final GoRouter _router;
+  late final VoiceRecognizer _voiceRecognizer;
   SubscriptionSession? _subscriptionSession;
   PushController? _push;
   StreamSubscription<RemoteMessage>? _foregroundMessages;
@@ -63,6 +67,7 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _settings = AppSettings(reminderRepository: widget.reminderRepository);
+    _voiceRecognizer = widget.voiceRecognizer ?? DeviceVoiceRecognizer();
     _auth = AuthController(widget.authService ?? FirebaseAuthService());
     final repositoryBuilder = widget.subscriptionRepositoryBuilder;
     if (repositoryBuilder != null) {
@@ -80,6 +85,7 @@ class _MyAppState extends State<MyApp> {
       subscriptionSession: _subscriptionSession,
       navigatorKey: _navigatorKey,
       push: _push,
+      voiceRecognizer: _voiceRecognizer,
     );
     if (pushClient != null) {
       _foregroundMessages = pushClient.foregroundMessages.listen(_showPush);
@@ -178,6 +184,7 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
+    unawaited(_voiceRecognizer.cancel().catchError((Object _) {}));
     unawaited(_foregroundMessages?.cancel());
     unawaited(_openedMessages?.cancel());
     _push?.dispose();

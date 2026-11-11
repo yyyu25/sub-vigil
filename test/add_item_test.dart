@@ -10,6 +10,8 @@ import 'package:sub_vigil/widgets/header.dart';
 import 'helpers/fake_auth_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/models/subscription.dart';
+import 'package:sub_vigil/voice/voice_recognizer.dart';
+import 'helpers/fake_voice_recognizer.dart';
 
 void phoneSize(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 892);
@@ -33,6 +35,7 @@ Future<void> pumpForm(
   WidgetTester tester, {
   Future<Subscription> Function(SubscriptionDraft)? onSaved,
   bool isPro = false,
+  VoiceRecognizer? voiceRecognizer,
 }) async {
   phoneSize(tester);
 
@@ -47,7 +50,10 @@ Future<void> pumpForm(
           selectedIndex: 2,
           onDestinationSelected: (_) {},
           isPro: isPro,
-          child: AddItemPage(onSaved: onSaved),
+          child: AddItemPage(
+            onSaved: onSaved,
+            voiceRecognizer: voiceRecognizer,
+          ),
         ),
       ),
       GoRoute(
@@ -196,18 +202,19 @@ void main() {
   });
 
   testWidgets(
-    'voice preview fills only the reviewed name and can be dismissed',
+    'voice results fill only the reviewed name and can be dismissed',
     (tester) async {
-      await pumpForm(tester);
+      final recognizer = FakeVoiceRecognizer();
+      await pumpForm(tester, voiceRecognizer: recognizer);
       await tester.tap(find.byTooltip('Voice input'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('no audio is recorded'), findsOneWidget);
-      await tester.tap(find.text('Continue'));
+      expect(recognizer.initializeCalls, 0);
+      await tester.tap(find.text('Start listening'));
       await tester.pumpAndSettle();
       expect(find.text('Listening…'), findsOneWidget);
-      await tester.tap(find.text('Finish'));
+      recognizer.words('Amazon Fresh', finalResult: true);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'Netflix');
+      await tester.enterText(find.byKey(const Key('voice-review')), 'Netflix');
       await tester.tap(find.text('Use this name'));
       await tester.pumpAndSettle();
       expect(

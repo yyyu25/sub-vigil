@@ -18,8 +18,11 @@ Add Item supports form validation, category/date pickers, billing cycles,
 trial details and reminder selection. Subscriptions are saved per account in
 Firestore and shared between Home and Subscriptions.
 
-Voice entry is a clearly labeled UI preview with an editable example; it does
-not record audio. Automatic bill notifications are not scheduled yet.
+Voice entry uses the Android microphone and speech recognition service. Start
+listening, say a service name, then review or edit it before applying it. Typing
+remains available if speech recognition cannot be used. Automatic bill
+notifications are not scheduled yet.
+See [Voice input](docs/voice-input.md) for the Android check.
 
 Settings includes Android push notifications, reminder timing, voice preferences,
 USD currency, language selection and an ad-free Pro preview. The push preference
