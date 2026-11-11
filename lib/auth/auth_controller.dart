@@ -5,6 +5,7 @@ import 'package:sub_vigil/auth/auth_service.dart';
 
 class AuthController extends ChangeNotifier {
   final AuthService _service;
+  final Future<void> Function()? beforeSignOut;
   late final StreamSubscription<User?> _subscription;
   User? _user;
   bool _initialized = false;
@@ -12,7 +13,7 @@ class AuthController extends ChangeNotifier {
   bool _disposed = false;
   String? _error;
 
-  AuthController(this._service) {
+  AuthController(this._service, {this.beforeSignOut}) {
     _subscription = _service.authStateChanges.listen(
       (user) {
         if (_disposed) return;
@@ -42,7 +43,10 @@ class AuthController extends ChangeNotifier {
   Future<bool> register(String email, String password) =>
       _run(() => _service.register(email.trim(), password));
 
-  Future<bool> signOut() => _run(_service.signOut);
+  Future<bool> signOut() => _run(() async {
+    await beforeSignOut?.call();
+    await _service.signOut();
+  });
 
   void clearError() {
     if (_error == null || _disposed) return;

@@ -117,6 +117,26 @@ String _header(WidgetTester tester) =>
     tester.widget<Header>(find.byType(Header)).title;
 
 void main() {
+  testWidgets('a reminder addressed to another account is ignored', (
+    tester,
+  ) async {
+    final client = _FakePushClient(autoInitEnabled: true, allowed: true);
+    await _openApp(tester, client);
+    await _openTab(tester, 'Settings');
+    const otherAccount = RemoteMessage(
+      data: {'uid': 'different-user'},
+      notification: RemoteNotification(
+        title: 'Private reminder',
+        body: 'Other account',
+      ),
+    );
+    client.foreground.add(otherAccount);
+    client.opened.add(otherAccount);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(_header(tester), 'Settings');
+  });
+
   testWidgets(
     'Settings requests permission on opt-in and unregisters on opt-out',
     (tester) async {

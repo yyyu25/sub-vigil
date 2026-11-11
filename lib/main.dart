@@ -13,6 +13,7 @@ import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/navigation/app_router.dart';
 import 'package:sub_vigil/notifications/push_client.dart';
 import 'package:sub_vigil/notifications/push_controller.dart';
+import 'package:sub_vigil/notifications/reminder_device_repository.dart';
 import 'package:sub_vigil/state/subscription_session.dart';
 import 'package:sub_vigil/voice/voice_recognizer.dart';
 
@@ -22,6 +23,7 @@ Future<void> main() async {
   runApp(
     MyApp(
       pushClient: FirebasePushClient(),
+      reminderDevices: FirestoreReminderDeviceRepository(),
       reminderRepository: FirestoreReminderDefaultsRepository(),
       subscriptionRepositoryBuilder: (uid) =>
           FirestoreSubscriptionRepository(uid: uid),
@@ -34,6 +36,7 @@ class MyApp extends StatefulWidget {
   final PushClient? pushClient;
   final ReminderDefaultsRepository? reminderRepository;
   final VoiceRecognizer? voiceRecognizer;
+  final ReminderDeviceRepository? reminderDevices;
   final SubscriptionRepositoryBuilder? subscriptionRepositoryBuilder;
 
   const MyApp({
@@ -42,6 +45,7 @@ class MyApp extends StatefulWidget {
     this.pushClient,
     this.reminderRepository,
     this.voiceRecognizer,
+    this.reminderDevices,
     this.subscriptionRepositoryBuilder,
   });
 
@@ -61,6 +65,7 @@ class _MyAppState extends State<MyApp> {
   StreamSubscription<RemoteMessage>? _foregroundMessages;
   StreamSubscription<RemoteMessage>? _openedMessages;
   bool _pendingNotificationOpen = false;
+  String? _pendingNotificationUid;
   String? _previousUid;
 
   @override
@@ -68,14 +73,18 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     _settings = AppSettings(reminderRepository: widget.reminderRepository);
     _voiceRecognizer = widget.voiceRecognizer ?? DeviceVoiceRecognizer();
-    _auth = AuthController(widget.authService ?? FirebaseAuthService());
+    _auth = AuthController(
+      widget.authService ?? FirebaseAuthService(),
+      beforeSignOut: () async => _push?.prepareSignOut(),
+    );
     final repositoryBuilder = widget.subscriptionRepositoryBuilder;
     if (repositoryBuilder != null) {
       _subscriptionSession = SubscriptionSession(repositoryBuilder);
     }
     final pushClient = widget.pushClient;
     if (pushClient != null) {
-      _push = PushController(pushClient)..addListener(_handlePushChange);
+      _push = PushController(pushClient, devices: widget.reminderDevices)
+        ..addListener(_handlePushChange);
       _settings.setNotificationsEnabled(false);
     }
     _auth.addListener(_handleAccountChange);
@@ -103,6 +112,7 @@ class _MyAppState extends State<MyApp> {
       _messengerKey.currentState?.clearSnackBars();
     }
     _previousUid = _auth.uid;
+    _push?.setUser(_auth.uid);
     _subscriptionSession?.updateUid(_auth.uid);
     // Dismiss private overlays and clear session preferences on account changes.
     _navigatorKey.currentState?.popUntil((route) => route is PageRoute);
@@ -135,6 +145,7 @@ class _MyAppState extends State<MyApp> {
       return;
     }
     _pendingNotificationOpen = true;
+    _pendingNotificationUid = message.data['uid'];
     _openPendingNotification();
   }
 
@@ -144,6 +155,11 @@ class _MyAppState extends State<MyApp> {
       return;
     }
     _pendingNotificationOpen = false;
+    if (_pendingNotificationUid != null && _pendingNotificationUid != uid) {
+      _pendingNotificationUid = null;
+      return;
+    }
+    _pendingNotificationUid = null;
     final binding = WidgetsBinding.instance;
     binding.addPostFrameCallback((_) {
       if (mounted && _auth.uid == uid && _push?.enabled == true) {
@@ -162,6 +178,7 @@ class _MyAppState extends State<MyApp> {
         notification == null) {
       return;
     }
+    if (message.data['uid'] != null && message.data['uid'] != uid) return;
     final title = notification.title ?? 'SubVigil';
     final body = notification.body;
     final text = body == null || body.isEmpty ? title : '$title\n$body';

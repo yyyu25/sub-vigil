@@ -41,6 +41,7 @@ dependencies:
   cloud_firestore: ^6.10.2
   firebase_messaging: 16.7.1
   speech_to_text: 7.4.0
+  flutter_timezone: 5.1.1
 
 dev_dependencies:
   flutter_test:
