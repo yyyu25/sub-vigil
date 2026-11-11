@@ -1,0 +1,17 @@
+[
+  {"name":"future date unchanged","anchor":"2026-11-20","cycle":"monthly","today":"2026-11-11","expected":"2026-11-20"},
+  {"name":"today stays today","anchor":"2026-11-11","cycle":"monthly","today":"2026-11-11","expected":"2026-11-11"},
+  {"name":"weekly overdue reaches tomorrow","anchor":"2026-11-05","cycle":"weekly","today":"2026-11-11","expected":"2026-11-12"},
+  {"name":"weekly multiple cycles","anchor":"2026-10-01","cycle":"weekly","today":"2026-11-11","expected":"2026-11-12"},
+  {"name":"monthly overdue reaches tomorrow","anchor":"2026-10-12","cycle":"monthly","today":"2026-11-11","expected":"2026-11-12"},
+  {"name":"monthly passed this month","anchor":"2026-10-10","cycle":"monthly","today":"2026-11-11","expected":"2026-12-10"},
+  {"name":"31st clamps in February","anchor":"2026-01-31","cycle":"monthly","today":"2026-02-01","expected":"2026-02-28"},
+  {"name":"31st restored after February","anchor":"2026-01-31","cycle":"monthly","today":"2026-03-01","expected":"2026-03-31"},
+  {"name":"31st clamps in leap February","anchor":"2028-01-31","cycle":"monthly","today":"2028-02-01","expected":"2028-02-29"},
+  {"name":"leap year renewal clamps","anchor":"2024-02-29","cycle":"yearly","today":"2025-02-01","expected":"2025-02-28"},
+  {"name":"leap year returns to 29th","anchor":"2024-02-29","cycle":"yearly","today":"2028-02-01","expected":"2028-02-29"},
+  {"name":"yearly overdue reaches tomorrow","anchor":"2025-11-12","cycle":"yearly","today":"2026-11-11","expected":"2026-11-12"},
+  {"name":"yearly already passed this year","anchor":"2025-11-12","cycle":"yearly","today":"2026-11-13","expected":"2027-11-12"},
+  {"name":"weekly spring DST transition","anchor":"2026-03-07","cycle":"weekly","today":"2026-03-08","expected":"2026-03-14"},
+  {"name":"weekly autumn DST transition","anchor":"2026-10-31","cycle":"weekly","today":"2026-11-01","expected":"2026-11-07"}
+]

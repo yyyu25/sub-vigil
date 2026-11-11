@@ -1,3 +1,5 @@
+import {nextPaymentDay} from './payment-dates.js';
+
 const formatters = new Map();
 
 function localDate(date, timeZone) {
@@ -21,8 +23,8 @@ function asDate(value) {
   return date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
 }
 
-// Read nextPayment as supplied by the shared subscription model. This function
-// does not advance billing cycles or edit the teammate's subscription data.
+// Keep the stored nextPayment as the billing anchor, just like the Flutter UI.
+// Calculate the current occurrence without rewriting the subscription.
 export function planReminder(subscription, preferences, timeZone, now) {
   const due = asDate(subscription.nextPayment);
   const days = subscription.reminderDays;
@@ -32,27 +34,30 @@ export function planReminder(subscription, preferences, timeZone, now) {
       subscription.amountMinor <= 0 || subscription.currencyCode !== 'USD') return null;
   try {
     const today = localDate(now, timeZone);
-    const payment = localDate(due, timeZone);
-    const reminderDay = payment.day - days * 86400000;
+    const anchor = localDate(due, timeZone);
+    const paymentDay = nextPaymentDay(anchor.day, subscription.billingCycle, today.day);
+    if (paymentDay == null) return null;
+    const paymentKey = new Date(paymentDay).toISOString().slice(0, 10);
+    const reminderDay = paymentDay - days * 86400000;
     const minutes = Number.isInteger(preferences?.reminderMinutes)
       ? preferences.reminderMinutes : 9 * 60;
-    if (minutes < 0 || minutes >= 1440 || today.day > payment.day ||
+    if (minutes < 0 || minutes >= 1440 ||
         today.day < reminderDay ||
         (today.day === reminderDay && today.minutes < minutes)) return null;
 
-    // Catch up if the app registered late or an earlier scheduled check failed,
-    // but never send a reminder for a payment date that has already passed.
+    // Catch up for this occurrence; after its payment day, the next occurrence
+    // gets its own date and delivery record. Historical trials stay historical.
     const trial = asDate(subscription.trialEnds);
-    const isTrial = trial && localDate(trial, timeZone).key === payment.key;
+    const isTrial = trial && localDate(trial, timeZone).key === paymentKey;
     const type = isTrial ? 'trial' : 'bill';
     const price = `USD ${(subscription.amountMinor / 100).toFixed(2)}`;
     return {
       type,
-      dueDate: payment.key,
+      dueDate: paymentKey,
       title: isTrial ? 'Free trial ending soon' : 'Upcoming subscription payment',
       body: isTrial
-        ? `${subscription.serviceName}: trial ends ${payment.key}. Expected first charge: ${price}.`
-        : `${subscription.serviceName}: expected payment ${price} on ${payment.key}.`,
+        ? `${subscription.serviceName}: trial ends ${paymentKey}. Expected first charge: ${price}.`
+        : `${subscription.serviceName}: expected payment ${price} on ${paymentKey}.`,
     };
   } catch {
     // Ignore malformed records or an unsupported device time zone.
