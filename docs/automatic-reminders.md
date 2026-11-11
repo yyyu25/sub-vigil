@@ -6,8 +6,12 @@ so reminders can be sent while the app is closed.
 One scheduled function, `sendBillReminders`, checks every five minutes. It uses
 each subscription's `reminderDays` and the account's saved reminder time (9 AM
 when missing), interpreted in the registered device's IANA time zone. Delivery
-is approximate, not an exact alarm. A missed check can catch up until the end of
-the payment day. Older payment dates are skipped.
+is approximate, not an exact alarm. The stored `nextPayment` is the original
+billing anchor. Like the Flutter UI, the sender calculates the next weekly,
+monthly or yearly occurrence on or after today without updating Firestore.
+Month-end and leap-year dates clamp to the last day of that month, retaining the
+original billing day for later months. A missed check can catch up until the end
+of the calculated payment day.
 
 The app registers the signed-in UID, device token and time zone in
 `reminderDevices`. Registration updates on launch/resume and token refresh.
@@ -15,20 +19,22 @@ Turning notifications off removes it. Sign-out disconnects reminders before
 removing authentication; a connection error can require retrying sign-out.
 `reminderDeliveries` is server-only and prevents normal repeat sends for the same
 device, subscription and payment occurrence. A trial ending on the first-payment
-date produces one combined notification. Invalid device tokens are removed.
+date produces one combined notification. After that trial date passes, later
+cycles receive normal bill reminders. Invalid device tokens are removed.
 
 ## Handoff for recurring-date work (YA)
 
-- Keep `nextPayment` in Firestore current when advancing a subscription.
-  Computing a future date only inside Home does not update the reminder sender.
+- Keep `nextPayment` as the billing anchor and `billingCycle` as `weekly`,
+  `monthly` or `yearly`. Home/list/calendar and the sender now calculate the
+  current occurrence from the same anchor; no monthly rewrite is needed.
 - Keep the existing `status`, `reminderDays`, `amountMinor`, `currencyCode` and
   `serviceName` fields. The sender only reads subscriptions; it never advances
   payment dates or marks them paid.
-- Once a trial ends, clear its active trial state or retain a historical
-  `trialEnds` separately from the new payment date. The current rules require
-  `trialEnds == nextPayment` whenever `trialEnds` is non-null; coordinate any
-  rule/model change in YA's branch. Historical trial dates do not trigger
-  another trial-ending reminder.
+- The original `trialEnds` can stay historical. Only an occurrence matching
+  that date gets a trial notice. This respects the existing rule requiring
+  `trialEnds == nextPayment` when non-null.
+- `functions/test/fixtures/recurring-dates.json` covers the dates checked against
+  Flutter's `nextPaymentOnOrAfter`, including month-end and leap-year behavior.
 
 ## Deployment
 
@@ -55,6 +61,10 @@ project's existing Blaze plan. Running local tests does not deploy this job.
    should arrive; tapping it opens Subscriptions. Repeat with a free trial.
 5. Repeat the scheduler check: the same occurrence should not send again. Turn
    Notifications off and confirm future checks do not target this device.
+6. Repeat with a past anchor whose next weekly/monthly/yearly occurrence is
+   tomorrow. Confirm the screen and notification dates match and the stored
+   anchor stays unchanged. Also check an expired trial produces a normal bill
+   reminder, while a current trial produces one trial/first-charge reminder.
 
 For a faster development check, run the deployed `firebase-schedule-sendBillReminders-us-central1`
 job manually in Google Cloud Scheduler after the reminder's local time is due.

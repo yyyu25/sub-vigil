@@ -10,6 +10,7 @@ const db = app ? getFirestore(app) : null;
 const now = new Date('2026-11-17T18:30:00Z');
 const initial = {
   serviceName: 'Netflix', status: 'active', amountMinor: 1599, currencyCode: 'USD',
+  billingCycle: 'monthly',
   reminderDays: 3, trialEnds: null,
   nextPayment: Timestamp.fromDate(new Date('2026-11-20T08:00:00Z')),
 };
@@ -53,17 +54,47 @@ integration('overlapping checks claim one delivery', async () => {
   assert.equal(sent, 1);
 });
 
-integration('an updated nextPayment enables the next cycle, without rewriting the subscription', async () => {
+integration('later cycles send once each without changing the original anchor', async () => {
   await seed();
   let sent = 0;
   const messaging = {send: async () => { sent++; }};
   await sendReminders({db, messaging, now});
   const reference = db.doc('users/alice/subscriptions/netflix');
-  const next = Timestamp.fromDate(new Date('2026-12-20T08:00:00Z'));
-  await reference.update({nextPayment: next});
   await sendReminders({db, messaging, now: new Date('2026-12-17T18:30:00Z')});
   assert.equal(sent, 2);
-  assert.ok((await reference.get()).data().nextPayment.isEqual(next));
+  assert.equal((await sendReminders({db, messaging, now: new Date('2026-12-17T18:35:00Z')})).sent, 0);
+  await sendReminders({db, messaging, now: new Date('2027-01-17T18:30:00Z')});
+  assert.equal(sent, 3);
+  assert.ok((await reference.get()).data().nextPayment.isEqual(initial.nextPayment));
+});
+
+for (const [cycle, anchor] of [
+  ['weekly', '2026-11-05T08:00:00Z'],
+  ['monthly', '2026-10-12T07:00:00Z'],
+  ['yearly', '2025-11-12T08:00:00Z'],
+]) {
+  integration(`${cycle} old anchors send for the same next date displayed by the app`, async () => {
+    const original = Timestamp.fromDate(new Date(anchor));
+    await seed('alice', {billingCycle: cycle, nextPayment: original, reminderDays: 1});
+    const messages = [];
+    const messaging = {send: async message => { messages.push(message); return 'test-id'; }};
+    const time = new Date('2026-11-11T18:30:00Z');
+    assert.equal((await sendReminders({db, messaging, now: time})).sent, 1);
+    assert.match(messages[0].notification.body, /2026-11-12/);
+    assert.equal((await sendReminders({db, messaging, now: time})).sent, 0);
+    assert.ok((await db.doc('users/alice/subscriptions/netflix').get()).data().nextPayment.isEqual(original));
+  });
+}
+
+integration('a trial sends once, followed by a normal renewal reminder', async () => {
+  await seed('alice', {trialEnds: initial.nextPayment});
+  const messages = [];
+  const messaging = {send: async message => { messages.push(message); return 'test-id'; }};
+  await sendReminders({db, messaging, now});
+  await sendReminders({db, messaging, now: new Date('2026-12-17T18:30:00Z')});
+  assert.deepEqual(messages.map(message => message.data.type), ['trial', 'bill']);
+  assert.match(messages[1].notification.body, /2026-12-20/);
+  assert.ok((await db.doc('users/alice/subscriptions/netflix').get()).data().trialEnds.isEqual(initial.nextPayment));
 });
 
 integration('deleted subscriptions and unregistered devices receive nothing', async () => {

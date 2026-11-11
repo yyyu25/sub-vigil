@@ -4,6 +4,7 @@ import {planReminder} from '../reminder-plan.js';
 
 const subscription = {
   serviceName: 'Netflix', status: 'active', amountMinor: 1599, currencyCode: 'USD',
+  billingCycle: 'monthly',
   nextPayment: new Date('2026-11-20T08:00:00Z'), trialEnds: null, reminderDays: 3,
 };
 const preferences = {reminderMinutes: 630};
@@ -17,7 +18,7 @@ test('uses local reminder day and time, not UTC or scheduler time zone', () => {
   assert.equal(plan('2026-11-17T18:30:00Z').type, 'bill');
 });
 
-test('catches up a missed check but never sends after the payment day', () => {
+test('catches up a missed check but does not reuse the previous payment date', () => {
   assert.ok(plan('2026-11-18T12:00:00Z'));
   assert.ok(plan('2026-11-20T22:00:00Z'));
   assert.equal(plan('2026-11-21T08:00:00Z'), null);
@@ -50,7 +51,8 @@ test('calendar-day subtraction stays correct across daylight saving', () => {
 test('missing settings use 9 AM; inactive and malformed records are skipped', () => {
   assert.ok(plan('2026-11-17T17:00:00Z', {}, {}));
   for (const data of [{status: 'paused'}, {reminderDays: -1}, {reminderDays: 1.5},
-    {nextPayment: null}, {nextPayment: {toDate: 'invalid'}}, {amountMinor: 0}]) {
+    {nextPayment: null}, {nextPayment: {toDate: 'invalid'}}, {amountMinor: 0},
+    {billingCycle: 'custom'}]) {
     assert.equal(plan('2026-11-17T18:30:00Z', data), null);
   }
   assert.equal(plan('2026-11-17T18:30:00Z', {}, preferences, 'Bad/TimeZone'), null);
