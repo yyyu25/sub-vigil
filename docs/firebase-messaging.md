@@ -3,7 +3,8 @@
 SubVigil uses Firebase project `subvigil-51574` and the existing Android app.
 Settings → Notifications requests Android permission and registers this device
 with FCM. Turning the switch off stops auto-registration and deletes its token.
-This is a device preference; it is not tied to a Firestore user document.
+The switch remains a device preference. While signed in, the app also registers
+this device for that account's automatic reminders.
 
 When the app is open and signed in, a push shows an in-app alert with **View**.
 When it is in the background, Android displays the notification. Tapping it
@@ -28,4 +29,5 @@ from the payload.
 
 The debug token is used only for targeted tests. Keep test messages generic;
 device notification delivery is independent of who is signed into the app.
-Automatic bill reminders require a sender and scheduling and are separate work.
+For the scheduled bill/trial sender, deployment and testing, see
+[Automatic reminders](automatic-reminders.md).

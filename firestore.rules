@@ -6,6 +6,23 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    match /reminderDevices/{deviceId} {
+      function validDevice() {
+        let data = request.resource.data;
+        return request.auth != null && data.uid == request.auth.uid
+          && data.keys().hasAll(['uid', 'token', 'timeZone', 'updatedAt'])
+          && data.keys().hasOnly(['uid', 'token', 'timeZone', 'updatedAt'])
+          && data.token is string && data.token.size() > 0 && data.token.size() <= 1024
+          && data.timeZone is string && data.timeZone.size() > 0 && data.timeZone.size() <= 100
+          && data.updatedAt == request.time;
+      }
+      allow get: if isOwner(resource.data.uid);
+      allow create: if validDevice();
+      // A device can move to the new signed-in account using its same token.
+      allow update: if validDevice() && resource.data.token == request.resource.data.token;
+      allow delete: if isOwner(resource.data.uid);
+    }
+
     function validSubscription(data) {
       return data.keys().hasAll([
         'serviceName',

@@ -11,6 +11,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  serverTimestamp,
   updateDoc,
 } from 'firebase/firestore';
 
@@ -210,5 +211,33 @@ describe('production subscription rules', () => {
     ]) {
       await assertFails(setDoc(reference, data));
     }
+  });
+
+  it('protects device tokens and supports moving a known token to the signed-in account', async () => {
+    const owner = testEnvironment.authenticatedContext('user-a').firestore();
+    const other = testEnvironment.authenticatedContext('user-b').firestore();
+    const guest = testEnvironment.unauthenticatedContext().firestore();
+    const ref = db => doc(db, 'reminderDevices', 'device-1');
+    const data = uid => ({uid, token: 'private-device-token', timeZone: 'America/Los_Angeles', updatedAt: serverTimestamp()});
+    await assertSucceeds(setDoc(ref(owner), data('user-a')));
+    await assertSucceeds(getDoc(ref(owner)));
+    await assertFails(getDoc(ref(other)));
+    await assertFails(getDoc(ref(guest)));
+    await assertFails(setDoc(ref(other), data('user-a')));
+    await assertFails(setDoc(ref(guest), data('user-a')));
+    await assertFails(deleteDoc(ref(other)));
+    await assertSucceeds(setDoc(ref(other), data('user-b')));
+    await assertFails(getDoc(ref(owner)));
+    await assertSucceeds(deleteDoc(ref(other)));
+  });
+
+  it('rejects invalid registration fields and client access to delivery records', async () => {
+    const db = testEnvironment.authenticatedContext('user-a').firestore();
+    const base = {uid: 'user-a', token: 'device-token', timeZone: 'UTC', updatedAt: serverTimestamp()};
+    for (const change of [{token: ''}, {timeZone: ''}, {extra: true}, {updatedAt: Timestamp.fromMillis(0)}]) {
+      await assertFails(setDoc(doc(db, 'reminderDevices', 'bad'), {...base, ...change}));
+    }
+    await assertFails(setDoc(doc(db, 'reminderDeliveries', 'fake'), {status: 'sent'}));
+    await assertFails(getDoc(doc(db, 'reminderDeliveries', 'fake')));
   });
 });

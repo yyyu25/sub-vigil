@@ -168,7 +168,7 @@ class SettingsPage extends StatelessWidget {
             _heading('A heads-up before you pay'),
             const Text(
               'New subscriptions use this number of days by default. '
-              'The time is saved for when automatic reminders are available.',
+              'Reminders use this device’s local time.',
               style: TextStyle(fontSize: 12, color: formMuted),
             ),
             Wrap(
@@ -357,8 +357,8 @@ class SettingsPage extends StatelessWidget {
         const Text('Reminders', style: TextStyle(fontWeight: FontWeight.w600)),
         const Text(
           'Default timing applies to new items. Individual bills can use '
-          'their own timing. Push notifications can receive test messages; '
-          'automatic bill reminders are not scheduled yet.',
+          'their own timing. With notifications enabled, bill and trial '
+          'reminders arrive around your chosen time.',
         ),
         const Text('Feedback', style: TextStyle(fontWeight: FontWeight.w600)),
         const Text(
