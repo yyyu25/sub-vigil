@@ -30,10 +30,11 @@ date produces one combined notification. Invalid device tokens are removed.
   rule/model change in YA's branch. Historical trial dates do not trigger
   another trial-ending reminder.
 
-## Activate after merging
+## Deployment
 
-The function and new registration rules must be deployed before automatic
-reminders work in the shared Firebase project:
+The function and registration rules were deployed to `subvigil-51574` and verified
+on the Android emulator on November 10, 2026. Deploy future backend/rule changes
+with:
 
 ```sh
 npm --prefix functions ci
@@ -70,3 +71,15 @@ firebase emulators:exec --only firestore --project demo-subvigil-rules 'npm --pr
 The sender integration tests use the local Firestore emulator and a fake FCM
 sender. They verify targeting, duplicate prevention, overlapping runs, edits,
 removal and retry; they do not send real notifications.
+
+## Live check — November 10, 2026
+
+- Real five-minute scheduled run delivered bill and trial reminders while the
+  Android emulator app process was stopped (without Android force-stop).
+- Notification amounts/dates were correct; bill and trial taps opened Subscriptions.
+- Before-time run: 0 sends. Repeat run: 0 sends, 3 skipped. All runs: 0 failures.
+- Turning Notifications off removed the registration; a newly eligible bill
+  received nothing on the next triggered check.
+- Temporary records were removed and original reminder settings restored.
+
+The optional Artifact Registry image cleanup policy remains unchanged.

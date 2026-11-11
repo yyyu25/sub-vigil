@@ -22,7 +22,8 @@ Voice entry uses the Android microphone and speech recognition service. Start
 listening, say a service name, then review or edit it before applying it. Typing
 remains available if speech recognition cannot be used. Automatic bill/trial
 reminders use a Firebase job that checks every five minutes. Deploy its function
-and rules after merging; see [Automatic reminders](docs/automatic-reminders.md).
+and rules after future backend changes. The current sender is deployed and live
+checks passed; see [Automatic reminders](docs/automatic-reminders.md).
 See [Voice input](docs/voice-input.md) for the Android check.
 
 Settings includes Android push notifications, reminder timing, voice preferences,
