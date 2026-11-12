@@ -10,6 +10,9 @@ flutter run -d <android-device-id>
 Home, Add Item and Settings share a fixed header, ad banner and bottom navigation.
 The four main routes are `/home`, `/subscriptions`, `/add-item` and `/settings`.
 
+Startup includes a short animated subscription-card intro while Firebase loads.
+See [Animated startup](docs/startup-animation.md) for behavior and checks.
+
 Email/password registration, sign-in and sign-out use Firebase Authentication.
 Signed-out users are redirected to `/login`; Settings shows the signed-in email.
 Android is configured for Firebase project `subvigil-51574`.

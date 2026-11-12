@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sub_vigil/data/firestore_subscription_repository.dart';
 import 'package:sub_vigil/main.dart';
+import 'package:sub_vigil/startup/app_startup.dart';
+import 'package:sub_vigil/startup/splash_screen.dart';
 import 'package:sub_vigil/notifications/push_client.dart';
 import 'package:sub_vigil/widgets/bottom_navigation.dart';
 import 'package:sub_vigil/widgets/header.dart';
@@ -83,6 +85,7 @@ Future<void> _openApp(
   WidgetTester tester,
   _FakePushClient client, {
   FakeAuthService? auth,
+  bool withStartup = false,
 }) async {
   tester.view.physicalSize = const Size(412, 892);
   tester.view.devicePixelRatio = 1;
@@ -92,13 +95,16 @@ Future<void> _openApp(
   addTearDown(authService.dispose);
   addTearDown(client.dispose);
   final firestore = FakeFirebaseFirestore();
+  Widget createApp() => MyApp(
+    authService: authService,
+    pushClient: client,
+    subscriptionRepositoryBuilder: (uid) =>
+        FirestoreSubscriptionRepository(firestore: firestore, uid: uid),
+  );
   await tester.pumpWidget(
-    MyApp(
-      authService: authService,
-      pushClient: client,
-      subscriptionRepositoryBuilder: (uid) =>
-          FirestoreSubscriptionRepository(firestore: firestore, uid: uid),
-    ),
+    withStartup
+        ? AppStartup(initialize: () async {}, createApp: createApp)
+        : createApp(),
   );
   await tester.pumpAndSettle();
 }
@@ -117,6 +123,26 @@ String _header(WidgetTester tester) =>
     tester.widget<Header>(find.byType(Header)).title;
 
 void main() {
+  testWidgets('cold notification destination survives the animated startup', (
+    tester,
+  ) async {
+    final client = _FakePushClient(
+      autoInitEnabled: true,
+      allowed: true,
+      initialMessage: _testMessage,
+    );
+    await _openApp(tester, client, withStartup: true);
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(_header(tester), 'Subscriptions');
+    await _openTab(tester, 'Settings');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(_header(tester), 'Settings');
+  });
+
   testWidgets('a reminder addressed to another account is ignored', (
     tester,
   ) async {

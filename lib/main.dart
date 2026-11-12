@@ -14,19 +14,27 @@ import 'package:sub_vigil/navigation/app_router.dart';
 import 'package:sub_vigil/notifications/push_client.dart';
 import 'package:sub_vigil/notifications/push_controller.dart';
 import 'package:sub_vigil/notifications/reminder_device_repository.dart';
+import 'package:sub_vigil/startup/app_startup.dart';
 import 'package:sub_vigil/state/subscription_session.dart';
 import 'package:sub_vigil/voice/voice_recognizer.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(
-    MyApp(
-      pushClient: FirebasePushClient(),
-      reminderDevices: FirestoreReminderDeviceRepository(),
-      reminderRepository: FirestoreReminderDefaultsRepository(),
-      subscriptionRepositoryBuilder: (uid) =>
-          FirestoreSubscriptionRepository(uid: uid),
+    AppStartup(
+      firstFrameReady: WidgetsBinding.instance.waitUntilFirstFrameRasterized,
+      initialize: () async {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      },
+      createApp: () => MyApp(
+        pushClient: FirebasePushClient(),
+        reminderDevices: FirestoreReminderDeviceRepository(),
+        reminderRepository: FirestoreReminderDefaultsRepository(),
+        subscriptionRepositoryBuilder: (uid) =>
+            FirestoreSubscriptionRepository(uid: uid),
+      ),
     ),
   );
 }
