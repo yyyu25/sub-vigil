@@ -5,18 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sub_vigil/auth/auth_controller.dart';
 import 'package:sub_vigil/main.dart';
+import 'package:sub_vigil/startup/app_startup.dart';
 import 'package:sub_vigil/pages/auth_page.dart';
 import 'package:sub_vigil/widgets/ads_banner.dart';
 import 'package:sub_vigil/widgets/bottom_navigation.dart';
 import 'helpers/fake_auth_service.dart';
 
-Future<void> openApp(WidgetTester tester, FakeAuthService auth) async {
+Future<void> openApp(
+  WidgetTester tester,
+  FakeAuthService auth, {
+  bool withStartup = false,
+}) async {
   tester.view.physicalSize = const Size(412, 892);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(auth.dispose);
-  await tester.pumpWidget(MyApp(authService: auth));
+  Widget createApp() => MyApp(authService: auth);
+  await tester.pumpWidget(
+    withStartup
+        ? AppStartup(initialize: () async {}, createApp: createApp)
+        : createApp(),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -40,6 +50,14 @@ Future<void> openSettings(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('animated startup reveals login for a signed-out user', (
+    tester,
+  ) async {
+    await openApp(tester, FakeAuthService(), withStartup: true);
+    expect(find.byKey(const ValueKey('startup-overlay')), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(BottomNavigation), findsNothing);
+  });
   testWidgets('signed-out users cannot open private routes', (tester) async {
     await openApp(tester, FakeAuthService());
     expect(find.text('Welcome back'), findsOneWidget);
