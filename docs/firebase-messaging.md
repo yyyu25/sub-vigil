@@ -17,8 +17,8 @@ from the payload.
 1. Run `flutter run -d <android-device-id>` on a device or emulator with Google
    Play services. Sign in, go to **Settings**, enable **Notifications**, and
    allow the Android permission.
-2. In the debug app, tap **Copy push test token**. Android's clipboard belongs
-   to the device; with a desktop emulator, enable clipboard sharing if needed.
+2. For a targeted test, use the token registered for this signed-in account
+   in Firestore's `reminderDevices` collection.
 3. In [Firebase Messaging](https://console.firebase.google.com/project/subvigil-51574/notification),
    compose a notification such as “SubVigil test” and use **Send test message**
    with that one registration token. No campaign needs to be published.
@@ -27,7 +27,7 @@ from the payload.
    open **Subscriptions**. To check a cold start, swipe the app away from
    Recents and repeat; do not force-stop it in Android Settings.
 
-The debug token is used only for targeted tests. Keep test messages generic;
+The device token is used only for targeted tests. Keep test messages generic;
 device notification delivery is independent of who is signed into the app.
 For the scheduled bill/trial sender, deployment and testing, see
 [Automatic reminders](automatic-reminders.md).

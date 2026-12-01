@@ -188,14 +188,13 @@ void main() {
       expect(tester.widget<Switch>(toggle).value, isTrue);
       expect(client.autoInitEnabled, isTrue);
       expect(client.tokenRequests, 1);
-      expect(find.byKey(const Key('copy-push-token')), findsOneWidget);
+      expect(find.text('Copy push test token'), findsNothing);
 
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(tester.widget<Switch>(toggle).value, isFalse);
       expect(client.autoInitEnabled, isFalse);
       expect(client.tokenDeletions, 1);
-      expect(find.byKey(const Key('copy-push-token')), findsNothing);
       client.foreground.add(_testMessage);
       client.opened.add(_testMessage);
       await tester.pumpAndSettle();
