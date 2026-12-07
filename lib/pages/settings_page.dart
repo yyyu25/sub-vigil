@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:sub_vigil/auth/auth_controller.dart';
 import 'package:sub_vigil/models/app_settings.dart';
 import 'package:sub_vigil/models/reminder_defaults.dart';
@@ -15,16 +13,6 @@ class SettingsPage extends StatelessWidget {
   final AuthController? auth;
   final PushController? push;
   const SettingsPage({super.key, required this.settings, this.auth, this.push});
-
-  Future<void> _copyPushToken(BuildContext context) async {
-    final token = push?.token;
-    if (token == null) return;
-    await Clipboard.setData(ClipboardData(text: token));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Push test token copied.')));
-  }
 
   Future<T?> _sheet<T>(BuildContext context, Widget child) =>
       showModalBottomSheet<T>(
@@ -528,14 +516,6 @@ class SettingsPage extends StatelessWidget {
                           color: Theme.of(context).colorScheme.error,
                         ),
                       ),
-                    ),
-                  if (kDebugMode && push?.token != null)
-                    SettingsRow(
-                      key: const Key('copy-push-token'),
-                      icon: const Icon(Icons.copy, size: 20, color: formBlue),
-                      title: 'Copy push test token',
-                      subtitle: 'Use in Firebase Console',
-                      onTap: () => _copyPushToken(context),
                     ),
                   SettingsRow(
                     key: const Key('reminder-defaults-row'),
